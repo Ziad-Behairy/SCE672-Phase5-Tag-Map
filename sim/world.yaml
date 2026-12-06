@@ -1,0 +1,49 @@
+# TRUE world of the simulation: what a perfect tape would measure. The estimator and the scripts never read this
+# file; sim/sim_day.py hands them "taped" values (true + tape error), exactly as on the run day.
+# World frame: origin = the robot CENTRE on the start marks, +x = the robot's forward direction, +y = left.
+layout:
+  D: 2.400                   # m, camera at the start -> tag line (the sheet's suggested layout)
+  y2: +0.600
+  y3: -0.450
+  tag_size: 0.200            # m, black square
+  tag_height: 0.32           # m, tag centres above the floor
+  board_width: 1.50          # m, flat matt board, centred on Tag 1
+  board_height: 0.55
+  board_yaw_deg: 0.5         # the board is not quite square to the path (discussion point)
+robot:
+  cam_offset: -0.007         # m, robot centre -> lens (Phase 4 value)
+  cam_height: 0.30
+  tof_dx: 0.150              # m, ToF sensor face AHEAD of the lens (true value; the "tape" adds error)
+camera:                      # the measured Phase 4 pinhole, no distortion
+  alpha: 633.6
+  u0: 632.5
+  v0: 360.0
+  width: 1280
+  height: 720
+  fps: 15.0
+  latency_frames: 1
+  pixel_noise: 4.0
+  blur_px_per_mps: 6.0
+tof:
+  rate: 20.0                 # Hz
+  scale: 0.030               # reads 3 % long (a scale error: N6 removes most of it)
+  offset: 0.012              # m
+  noise: 0.006               # m per reading
+chassis:
+  tau: 0.25
+  yaw_disturb_sigma: 0.004   # rad/s: a small sideways drift on the way to halfway (discussion point)
+odometry:
+  rate: 10.0
+  scale_day: 0.015           # odometry over-reads distance by 1.5 % on this floor
+  scale_sigma: 0.004
+  noise_m: 0.0003
+  gyro_bias_sigma: 0.002
+  glitch_prob: 0.2
+  glitch_jump: 0.45
+  start_pose: [0.37, -0.12, 0.05]
+placement:
+  sigma_xy: 0.004
+  sigma_theta: 0.010
+tape:
+  reading_sigma: 0.002       # m, one tape reading
+  layout_sigma: 0.003        # m, taping an offset (tof_dx) once for the day

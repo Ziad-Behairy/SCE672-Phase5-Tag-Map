@@ -1,0 +1,88 @@
+# Phase 5 parameters, written by hand. Single source for the ROS 2 nodes, the scripts and the simulator.
+# Measured values do NOT go here: the calibration scripts write config/calibration.yaml, and kf_tags.config.load()
+# lays that file over this one (calibration wins). So this file never holds a number that came from a run.
+#
+# Frame (sheet K1): origin = the camera at the start, +x = from the camera through Tag 1, +y = left.
+
+# ---------------------------------------------------------------- camera (720p stream, pinhole, column only)
+camera:
+  alpha: 633.6          # px, Phase 4 measurement (check_alpha 2026-12-05; course value 905 rejected). Re-check: scripts/check_alpha.py
+  u0: 632.5             # px, Phase 4 measurement (midpoint of the +/-0.40 m check). 640 gave a 0.8 deg bias
+  width: 1280
+  height: 720
+
+# ---------------------------------------------------------------- tags (tag36h11 prints on ONE flat matt board)
+tags:
+  family: tag36h11
+  ids: [1, 2, 3]        # tag36h11 IDs printed as Tag 1 (ahead), Tag 2 (left, +y), Tag 3 (right, -y)
+
+# The planned layout. ONLY for the layout check (scripts/check_layout.py) and the simulator.
+# The estimator never reads it, and the tape-measured pairwise distances go in data/tape.yaml only after the
+# estimates are locked (scripts/replay.py --lock).
+layout_plan:
+  D: 2.400              # m, camera at the start -> tag line
+  y2: +0.600            # m, Tag 2 along the line from Tag 1, + = left
+  y3: -0.450            # m
+  tag_size: 0.200       # m, black square of the printed tag (155 mm is only ~40 px at 2.47 m: print 200 mm)
+
+# ---------------------------------------------------------------- reference points
+robot:
+  tof_dx: 0.000         # m, MEASURE: how far the ToF sensor face is AHEAD of the camera lens along x (sheet: D = r + dx)
+  cam_offset: -0.007    # m, robot centre -> lens along x (Phase 4). Only for drawing the robot; s is the same for all points
+  lens_behind_front: 0.167   # m, chassis front edge -> lens, along x (Phase 4: 0.160 - (-0.007)). check_alpha.py tapes from the front
+
+# ---------------------------------------------------------------- ToF range, once at the start (K2, K7)
+tof:
+  topic: range_0
+  burst: 50             # readings averaged into r (averaging shrinks flicker, not a scale error: sigma_r stays full, N8)
+  min_valid: 0.10       # m, DJI range 0.1-10 m; the driver reports ~0 with no echo
+  max_valid: 4.00       # m
+  timeout: 10.0         # s
+
+# ---------------------------------------------------------------- the two bursts of frames (K4, K5)
+bursts:
+  frames: 40            # frames with ALL THREE tags, at the start and again at halfway
+  timeout: 20.0         # s per burst; fewer frames than asked -> the trial is marked not valid
+  settle_before: 1.0    # s standing still before a burst starts
+
+# ---------------------------------------------------------------- noise (placeholders; calibration.yaml overrides)
+noise:
+  sigma_rel: null       # rad, N3-N5 (scripts/calib_sigma_rel.py). null -> floor sqrt(2)/alpha
+  sigma_r: null         # m, N6 (scripts/calib_tof.py). null -> 5 % of the reading (DJI figure)
+  sigma_s: null         # m, N7 (scripts/calib_travel.py). null -> 2 % of the travel (the sheet's assumed value)
+tof_correction:         # N6: r_corrected = r - (c0 + c1 r). Zero until calib_tof.py has run
+  c0: 0.0
+  c1: 0.0
+
+# ---------------------------------------------------------------- detector node
+detector:
+  rate: 15.0            # Hz, newest frame only
+  quad_decimate: 1.0    # full resolution: the start tags are only ~50 px wide
+  min_decision_margin: 20.0   # pupil-apriltags only; weaker detections are dropped
+  image_topic: camera/image_color
+
+# ---------------------------------------------------------------- drive (Phase 4 values, same robot and floor)
+drive:
+  calib_path_length: 1.20     # m, N7 drives (~D/2)
+  control_rate: 20.0
+  drive_sign: -1.0            # the driver's +x points AWAY from the camera side (Phase 4)
+  odom_v_sign: -1.0
+  odom_w_sign: 1.0
+  odom_max_jump: 0.25
+  odom_max_dyaw: 0.50
+  odom_stale: 0.30
+  cmd_keepalive: 0.30
+  max_speed: 0.15
+  min_speed: 0.07
+  max_accel: 0.25
+  slowdown_gain: 0.6
+  heading_gain: 1.0
+  max_turn_rate: 0.30
+  fixes_before_start: 0       # the start burst has already proved the tags are in view
+  wait_limit: 15.0
+  stop_time: 1.0
+  stop_speed: 0.01
+  settle_time: 2.0
+  tof_stop: 0.30
+  tof_ignore_below: 0.02
+  drive_limit: 30.0
