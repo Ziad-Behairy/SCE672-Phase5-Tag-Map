@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,8 +47,17 @@ def test_calibration_overlays_params(tmp_path):
     C.write_calibration({'camera': {'alpha': 630.0}}, 'alpha', {'step': 'alpha'}, root=tmp_path)
     c = C.load(tmp_path)
     assert c['noise']['sigma_s'] == 0.011 and c['camera']['alpha'] == 630.0
-    assert c['camera']['u0'] == C.load(ROOT)['camera']['u0']             # untouched keys stay
+    params = yaml.safe_load((ROOT / 'config' / 'params.yaml').read_text())
+    assert c['camera']['u0'] == params['camera']['u0']                    # untouched keys stay
     assert 'records' not in c and set(c['_calibrated']) == {'noise', 'camera'}
+
+
+def test_tof_dx_follows_the_fitted_lens_depth(tmp_path):
+    (tmp_path / 'config').mkdir()
+    (tmp_path / 'config' / 'params.yaml').write_text((ROOT / 'config' / 'params.yaml').read_text())
+    tof = C.load(tmp_path)['robot']['tof_behind_front']
+    C.write_calibration({'robot': {'lens_behind_front': 0.150}}, 'alpha', {'step': 'alpha'}, root=tmp_path)
+    assert C.load(tmp_path)['robot']['tof_dx'] == pytest.approx(0.150 - tof)
 
 
 def test_tof_fit_removes_a_linear_bias():

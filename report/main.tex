@@ -1,0 +1,499 @@
+%==============================================================================
+%  SCE 672 Advanced Robotics (Term 261) - Project Phase 5 Technical Report
+%  Mapping three tags using one range, a half-drive on odometry and relative bearings
+%  Every number, table and figure comes from scripts/fill_report.py (report/generated/, report/figures/).
+%==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\studentName}{Ziad Aboelkhir}
+\newcommand{\studentID}{g202622300}
+\newcommand{\studentProgram}{Ph.D. (Direct), Systems \& Control Engineering}
+\newcommand{\studentDept}{Control \& Instrumentation Engineering (CIE)}
+\newcommand{\instructor}{Prof.\ Aamer Iqbal Bhatti}
+\newcommand{\courseCode}{SCE 672}
+\newcommand{\courseName}{Advanced Robotics}
+\newcommand{\termLine}{Term 261 (Fall 2026)}
+\newcommand{\repoURL}{https://github.com/Ziad-Behairy/SCE672-Phase5-Tag-Map}
+% >>> replace with the YouTube link after uploading results/video/phase5_film.mp4 <<<
+\newcommand{\videolink}{https://github.com/Ziad-Behairy/SCE672-Phase5-Tag-Map/blob/main/results/video/phase5_film.mp4}
+
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headheight=16pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{needspace}
+\usepackage{lmodern}
+\usepackage{microtype}
+\linespread{1.04}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{fontawesome5}
+\usepackage{pifont}
+\usepackage{tabularx,booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{pdflscape}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{kfupm}{RGB}{12,126,64}
+\definecolor{kfupmdark}{RGB}{6,84,42}
+\definecolor{kfupmlight}{RGB}{233,244,237}
+\definecolor{ink}{RGB}{33,37,41}
+\definecolor{muted}{RGB}{105,112,120}
+\definecolor{warn}{RGB}{176,96,0}
+\definecolor{alert}{RGB}{190,50,45}
+\definecolor{tagone}{HTML}{2A78D6}
+\definecolor{tagtwo}{HTML}{EB6834}
+\definecolor{tagthree}{HTML}{0F9E7E}
+\definecolor{accpurple}{HTML}{7B3FA0}
+\color{ink}
+\hypersetup{colorlinks=true,linkcolor=kfupm,urlcolor=kfupm,citecolor=kfupm,
+  pdftitle={SCE 672 Project Phase 5: mapping three tags from one range},pdfauthor={\studentName}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\raggedbottom
+\setlist{itemsep=2pt,parsep=0pt,topsep=3pt,leftmargin=1.4em,labelsep=0.5em}
+\setlist[itemize]{label=\textcolor{kfupm}{\scriptsize\faCaretRight}}
+\setlist[enumerate]{label=\textcolor{kfupm}{\bfseries\arabic*.}}
+\renewcommand{\arraystretch}{1.22}
+\DeclareRobustCommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\link}[2]{\href{#1}{\textcolor{kfupm}{#2}}}
+\newcommand{\lead}[1]{\textbf{\color{kfupmdark}#1}\enspace}
+
+\titleformat{\section}[hang]{\normalfont\LARGE\bfseries\color{kfupmdark}}
+  {\tikz[baseline=(b.base)]\node[fill=kfupm,text=white,rounded corners=3pt,inner sep=4pt,
+     minimum width=20pt,font=\Large\bfseries](b){\thesection};}{10pt}{}[\vspace{2pt}{\color{kfupm!45}\titlerule[0.8pt]}]
+\titleformat{\subsection}{\normalfont\Large\bfseries\color{kfupm}}{\thesubsection}{9pt}{}
+\titlespacing*{\section}{0pt}{14pt}{8pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{kfupm!50}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\small\color{kfupmdark}\faRobot\ \courseCode\ \courseName\ \textbullet\ Project Phase 5}
+\fancyhead[R]{\small\color{muted}\studentName\ \textbullet\ \studentID}
+\fancyfoot[C]{\small\color{kfupm}\bfseries\thepage}
+\fancyfoot[R]{\scriptsize\color{muted}KFUPM \textbullet\ CIE}
+\captionsetup{font=small,labelfont={bf,color=kfupmdark},labelsep=period,skip=5pt}
+
+\newtcolorbox{keybox}[2][]{enhanced,colback=kfupmlight,colframe=kfupm,arc=2.5pt,boxrule=0.7pt,
+  left=7pt,right=7pt,top=4pt,bottom=5pt,fonttitle=\bfseries\small,coltitle=white,
+  title={#2},attach boxed title to top left={xshift=7pt,yshift=-2mm},
+  boxed title style={colback=kfupm,arc=2pt,boxrule=0pt},before skip=10pt,after skip=8pt,#1}
+\newtcolorbox{notebox}[1][]{enhanced,colback=white,colframe=kfupm!55,arc=2pt,boxrule=0.5pt,
+  borderline west={2.6pt}{0pt}{kfupm},left=8pt,right=7pt,top=4pt,bottom=4pt,before skip=8pt,after skip=8pt,#1}
+\newtcolorbox{warnbox}[1][]{enhanced,colback=warn!6,colframe=warn!70,arc=2pt,boxrule=0.5pt,
+  borderline west={2.6pt}{0pt}{warn},left=8pt,right=7pt,top=4pt,bottom=4pt,before skip=8pt,after skip=8pt,#1}
+\newcommand{\stat}[4][kfupm]{%
+  \begin{tcolorbox}[enhanced,width=0.235\linewidth,nobeforeafter,colback=white,colframe=#1!60,
+    borderline north={2.5pt}{0pt}{#1},arc=3pt,boxrule=0.6pt,halign=center,valign=center,height=2.5cm,left=2pt,right=2pt]
+  {\color{#1}\Large #2}\\[3pt]{\color{kfupmdark}\large\bfseries #3}\\[2pt]{\footnotesize\color{muted}#4}
+  \end{tcolorbox}}
+
+\makeatletter\newcommand{\tableinput}[1]{\@@input #1 }\makeatother
+\input{generated/numbers}
+
+%==============================================================================
+\begin{document}
+
+\begin{titlepage}
+\newgeometry{top=0cm,bottom=0cm,left=0cm,right=0cm}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[kfupm] (current page.north west) rectangle ([yshift=-6.3cm]current page.north east);
+  \fill[kfupmdark] ([yshift=-6.3cm]current page.north west) rectangle ([yshift=-6.55cm]current page.north east);
+  \foreach \col [count=\i from 0] in {tagone,tagtwo,tagthree,accpurple}{
+    \fill[fill=\col] ([xshift=\i*5.25cm,yshift=-6.55cm]current page.north west) rectangle
+              ([xshift=\i*5.25cm+5.25cm,yshift=-6.75cm]current page.north west);}
+  \fill[kfupm] (current page.south west) rectangle ([yshift=1.3cm]current page.south east);
+  \node[fill=white,circle,inner sep=10pt,draw=kfupmdark,line width=2pt] at ([yshift=-6.4cm]current page.north)
+       {\includegraphics[width=3.9cm]{kfupm_logo.png}};
+  \node[text=white,align=center,font=\Large\bfseries] at ([yshift=-1.55cm]current page.north)
+       {King Fahd University of Petroleum \& Minerals};
+  \node[text=white,align=center,font=\large] at ([yshift=-2.35cm]current page.north)
+       {College of Engineering and Physics \textbullet\ \studentDept};
+  \node[text=white,align=center,font=\normalsize] at ([yshift=0.65cm]current page.south)
+       {\faUniversity\ Dhahran, Saudi Arabia};
+\end{tikzpicture}
+\vspace*{10.2cm}
+\begin{center}
+  {\color{kfupm}\large\bfseries \courseCode\ \textbullet\ \courseName\ \textbullet\ \termLine\par}
+  \vspace{0.45cm}
+  {\color{kfupmdark}\fontsize{26}{31}\selectfont\bfseries Project Phase 5 Technical Report\par}
+  \vspace{0.35cm}
+  {\Large Mapping Three Tags Using Bearing and Range\par}
+  \vspace{0.3cm}
+  {\color{muted}\large One ToF range, a straight half-drive on odometry and relative bearings,\\
+   fused by a four-state Kalman filter with scalar updates\par}
+  \vspace{0.8cm}
+  \begin{minipage}{16.4cm}
+  \stat[tagtwo]{\faRulerHorizontal}{\MAEOneTwo\,mm}{MAE, Tags 1--2}\hfill
+  \stat[tagthree]{\faRulerHorizontal}{\MAEOneThree\,mm}{MAE, Tags 1--3}\hfill
+  \stat[accpurple]{\faRulerHorizontal}{\MAETwoThree\,mm}{MAE, Tags 2--3}\hfill
+  \stat[tagone]{\faRedo}{\NTrials}{trials, same start}
+  \end{minipage}
+  \vspace{0.8cm}
+
+  \begin{tcolorbox}[center,width=14.2cm,colback=kfupmlight,colframe=kfupm,arc=3pt,boxrule=0.8pt,left=10pt,right=10pt]
+  \large
+  \begin{tabular}{@{}c@{\hspace{9pt}}l@{\hspace{12pt}}l@{}}
+   \textcolor{kfupm}{\faUserGraduate}      & Student     & \textbf{\studentName}\\
+   \textcolor{kfupm}{\faIdCard}            & Student ID  & \studentID\\
+   \textcolor{kfupm}{\faGraduationCap}     & Program     & \studentProgram\\
+   \textcolor{kfupm}{\faChalkboardTeacher} & Instructor  & \instructor\\
+   \textcolor{kfupm}{\faRobot}             & Platform    & RoboMaster EP Core, ROS 2 Jazzy, Ubuntu 24.04
+  \end{tabular}
+  \end{tcolorbox}
+\end{center}
+\restoregeometry
+\end{titlepage}
+
+\setcounter{page}{2}
+{\hypersetup{linkcolor=ink}\setcounter{tocdepth}{2}\tableofcontents}
+\clearpage
+
+\begin{keybox}{\faClipboardCheck\ \ What the sheet asks and where it is answered}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.7cm}@{}}
+\textbf{Sheet item} & \textbf{Answer} & \textbf{Where}\\\midrule
+1. Tag 1 bearing and the start bearings of Tags 2, 3; range to the surface of Tag 1; offsets
+  & AprilTag 36h11 at 720p, 40-frame bursts; DJI ToF to the tag line, bias-corrected, $\Delta x=\TofDx$\,m to the camera
+  & Sec.~\ref{sec:setup}, \ref{sec:calib}\\
+2. Drive straight half the range on odometry; bearings at the stop
+  & $D_r/2$ commanded, heading held on the odometry yaw; reached $0.494$--$0.510\,D_r$; second burst
+  & Sec.~\ref{sec:drive}\\
+3. Tag positions and the three pairwise distances; frame and reference points
+  & K1--K29, $x=(D,s,y_2,y_3)$; origin at the camera at the start & Sec.~\ref{sec:frame}, \ref{sec:kf}, \ref{sec:results}\\
+Noise numbers N3--N7, measured before the trials
+  & $\sigma_\text{rel}=\SigRel$\,mrad, $\sigma_r=\SigR$\,mm, $\sigma_s=\SigS$\,mm & Sec.~\ref{sec:calib}\\
+Five trials; tape only after estimating; signed error, MAE, range, mean signed error
+  & \NTrials\ trials, estimates hashed at \LockTime, tape at \TapeTime & Sec.~\ref{sec:results}\\
+K27 shift, K28 $\overline{d^2}$ and rejections, K29 ellipses & Table~\ref{tab:k27}, Figs.~\ref{fig:map}--\ref{fig:k28} & Sec.~\ref{sec:results}\\
+Discussion: offsets, alignment, noise, visibility, odometry, a tag line not square, sideways drift
+  & Sec.~\ref{sec:discussion}, with the halfway-gate analysis (Table~\ref{tab:halfway}) & Sec.~\ref{sec:discussion}\\
+Submission: report, repository with K11--K24 and the worked-example test, video
+  & this PDF; \link{\repoURL}{\faGithub\ repository}; \link{\videolink}{\faVideo\ video} & App.~\ref{sec:repro}\\
+\end{tabularx}
+\end{keybox}
+
+%------------------------------------------------------------------------------
+\section{Overview}
+The robot starts at $(0,0)$ facing Tag~1. Tags~1, 2 and 3 stand on one straight line square to the path, Tag~2 to
+the left and Tag~3 to the right. The robot measures the range to the tag line \emph{once} with its time-of-flight
+(ToF) sensor, logs a 40-frame burst in which all three tags are visible, drives straight half of that range on
+odometry, and logs a second burst. A four-state Kalman filter fuses the one range, the one odometry figure and the
+160 relative bearings $z_i=\beta_i-\beta_1$; it returns the depth $D$ of the tag line, the distance travelled $s$,
+the lateral positions $y_2$, $y_3$, and the three pairwise distances with their standard deviations.
+
+\begin{notebox}
+\lead{Headline.} Over five trials the mean absolute errors are \MAEOneTwo\,mm (Tags 1--2, tape \TapeDOneTwo\,mm),
+\MAEOneThree\,mm (Tags 1--3, tape \TapeDOneThree\,mm) and \MAETwoThree\,mm (Tags 2--3, tape \TapeDTwoThree\,mm). The
+five estimates of each pair agree to within 4--8\,mm, and each pair's five errors share one sign: the error left is
+systematic, not noise. The halfway bearings disagreed with the range and the odometry by 3--6\,cm and were
+rejected by the gate in four of five trials; Section~\ref{sec:discussion} traces this.
+\end{notebox}
+
+%------------------------------------------------------------------------------
+\section{Setup, frame and reference points}\label{sec:setup}
+\subsection{Layout}
+Figure~\ref{fig:setup} shows the arena of the trials. The three tags (36h11, 200\,mm black square, IDs 1--3) stand
+on cartons whose faces were aligned on one line, Tag~1 straight ahead of the start mark. The start mark puts the
+front bumper 1.80\,m from the face of Tag~1 (taped from the ToF sensor face), so $D\approx1.90$\,m from the camera.
+Tags~2 and 3 sit about $+0.45$\,m and $-0.34$\,m along the line (unequal on purpose), inside the sheet's $D/4=0.47$\,m.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.36\linewidth}\includegraphics[width=\linewidth]{figures/fig_setup_photo.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.60\linewidth}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=3.2cm,y=3.2cm,font=\small]
+  \draw[gray!40] (-0.25,-0.62) grid[step=0.25] (2.05,0.62);
+  \draw[-{Latex[length=2.2mm]},thick,alert] (0,0) -- (0.35,0) node[below]{$+x$};
+  \draw[-{Latex[length=2.2mm]},thick,kfupm] (0,0) -- (0,0.35) node[left]{$+y$};
+  \fill (0,0) circle (0.02) node[below left]{camera at start $(0,0)$};
+  \draw[dashed,muted] (0,0) -- (1.90,0);
+  \draw[very thick,gray] (1.90,-0.55) -- (1.90,0.6);
+  \foreach \y/\c/\k in {0/tagone/1,0.454/tagtwo/2,-0.351/tagthree/3}{
+    \fill[\c] (1.87,\y-0.04) rectangle (1.93,\y+0.04); \node[right,\c] at (1.95,\y) {Tag \k};}
+  \draw[tagtwo,thin] (0,0) -- (1.90,0.454); \draw[tagthree,thin] (0,0) -- (1.90,-0.351);
+  \draw[tagtwo,thin,dashed] (0.95,0) -- (1.90,0.454); \draw[tagthree,thin,dashed] (0.95,0) -- (1.90,-0.351);
+  \fill (0.95,0) circle (0.02) node[below]{halfway $s$};
+  \draw[{Latex[length=2mm]}-{Latex[length=2mm]}] (0,-0.5) -- node[below]{$D$} (1.90,-0.5);
+  \draw[{Latex[length=2mm]}-{Latex[length=2mm]},tagtwo] (1.75,0) -- node[left]{$y_2$} (1.75,0.454);
+  \draw[{Latex[length=2mm]}-{Latex[length=2mm]},tagthree] (1.75,0) -- node[left]{$y_3$} (1.75,-0.351);
+  \node[align=left,font=\scriptsize,muted] at (0.55,0.45) {$\beta_i$: bearing of tag $i$\\ $z_i=\beta_i-\beta_1$};
+\end{tikzpicture}}
+\end{minipage}
+\caption{The arena of the trials (left, a frame of the filmed trial) and the frame K1 (right, to scale with the taped
+layout). Origin: the camera at the start; $+x$ through Tag~1; $+y$ to the left. Tag $i$ sits at $(D, y_i)$, Tag~1 at
+$(D,0)$.}\label{fig:setup}
+\end{figure}
+
+\subsection{Frame and reference points}\label{sec:frame}
+Bearings are measured at the camera, so the camera at the start is the origin (K1). The ToF sensor face is
+$\Delta x$ ahead of the lens; both were taped from the front bumper along the heading with the arm in the saved
+pose: lens \LensFront\,m, sensor \TofFront\,m behind the bumper, so $\Delta x=\TofDx$\,m and $D_r = r - b(r) +
+\Delta x$ (K2, $b$ the N6 bias). In a straight drive with no turning the camera, the sensor and the chassis centre
+travel the same $s$, so the odometry needs no offset. Heights: lens \LensH\,m, sensor \TofH\,m.
+
+\textbf{The surface the range measures.} DJI's ToF has a 19.5$^\circ$ cone (driver: $0.34$\,rad). At 13.5\,cm height
+its lower edge met the floor about 0.8\,m ahead (the sheet's $5.7\times$ height), and a reflective floor tape
+returned it as well. The sensor was tilted 12$^\circ$ up and fixed, the floor tape removed, and the reading then
+followed a hand-held carton and the tag line; Section~\ref{sec:calib} checks it against the tape at three distances.
+
+\subsection{Camera and the layout rule with the measured $\alpha$}
+The sheet's 35.27$^\circ$ half-field assumes $\alpha=905$\,px. With the measured $\alpha=\Alpha$\,px and
+$u_0=\Uzero$\,px the half-field is about 46.8$^\circ$ left and 45.4$^\circ$ right, so every tag stays well inside
+the picture at both stops (\code{scripts/check_layout.py}: LAYOUT OK). The binding limit was the tag's size in pixels
+at the start: 62--64\,px for the 200\,mm prints. Tag~2 was first found in only 8 of 40 frames because its print was
+wrapped round the carton edge and lost its white quiet zone; remounted flat on a wider white face it was found in
+121 of 121.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{figures/fig_robot_view.png}
+\caption{What the robot saw in trial 5 (annotated live by the detector): the three tags with their bearings and the
+relative bearings $z_2$, $z_3$ at the start (a) and at halfway (b).}\label{fig:view}
+\end{figure}
+
+%------------------------------------------------------------------------------
+\section{Software and procedure}
+\begin{itemize}
+\item \code{rm_tag_map/tag_detector}: AprilTag 36h11 (pupil-apriltags), centre from the intersection of the
+diagonals, $\beta=\arctan\big((u_0-u)/\alpha\big)$ (N2), published per frame for the three IDs.
+\item \code{rm_tag_map/map_node}: the mission WAIT$\to$RANGE (50 ToF readings)$\to$START\_BURST (40 frames with all
+three tags)$\to$DRIVE ($D_r/2$ on odometry, speed $\le0.15$\,m/s, heading held on the odometry yaw, stall watchdog)
+$\to$STOP$\to$SETTLE$\to$HALF\_BURST (40 frames)$\to$DONE; it logs \code{frames.csv}, \code{tof.csv},
+\code{odom.csv} and \code{summary.json}.
+\item \code{kf_tags/estimator.py}: K6--K29 in pure NumPy; \code{TagFilter.update} is K11--K24 as one function.
+\code{tests/test_worked_example.py} reproduces every number of the sheet's worked example (10 tests).
+\item \code{scripts/replay.py --lock} re-runs the filter on all trials and freezes the estimates with a SHA-256
+hash (\code{\LockHash\ldots}) and a time stamp; \code{scripts/score.py} refuses a tape file older than the lock.
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\section{Calibration: the three noise numbers and the camera}\label{sec:calib}
+All calibration runs came before the trials and never used the tag-to-tag distances.
+
+\subsection{Camera $\alpha$, $u_0$}
+Phase~4's $\alpha=633.6$\,px was fitted with the lens assumed 0.167\,m behind the chassis front; the lens was taped
+today at \LensFront\,m behind the bumper. With that depth, one tag at three taped positions 1.30\,m ahead gives:
+
+\begin{table}[H]\centering\small
+\begin{tabular}{cccccc}\toprule
+front (m) & left (m) & frames & $u$ (px) & std (px) & residual (px)\\\midrule
+\tableinput{generated/table_alpha.tex}
+\bottomrule\end{tabular}
+\caption{Pinhole fit $u=u_0-\alpha\,\text{left}/(\text{front}+\text{lens})$: $\alpha=\Alpha$\,px ($-2.8\,\%$),
+$u_0=\Uzero$\,px. A 1\,\% error in $\alpha$ is a 1\,\% error in every pairwise distance.}\label{tab:alpha}
+\end{table}
+
+\subsection{N6: range bias and $\sigma_r$}
+\begin{table}[H]\centering\small
+\begin{tabular}{ccccccc}\toprule
+tape (m) & $n$ & mean $r$ (m) & std (mm) & bias (mm) & bias (\%) & largest error left (mm)\\\midrule
+\tableinput{generated/table_tof.tex}
+\bottomrule\end{tabular}
+\caption{N6, tape from the sensor face to Tag~1's surface. Bias line $b(r)=\TofCzero\,\text{mm}+\TofCone\,\%\cdot r$;
+$\sigma_r=\SigR$\,mm, the largest single error left after correcting.}\label{tab:tof}
+\end{table}
+
+\subsection{N3--N5: $\sigma_\text{rel}$}
+300 frames with the robot parked at halfway: $\operatorname{std}(z_2)=0.132$\,mrad, $\operatorname{std}(z_3)=0.129$\,mrad,
+far below the N5 floor $\sqrt2/\alpha=\SigRelFloor$\,mrad (sub-pixel flicker), so $\sigma_\text{rel}=\SigRel$\,mrad
+and $R=\sigma_\text{rel}^2$.
+
+\subsection{N7: $\sigma_s$}
+Phase~4's eight taped straight drives on the same floor give RMS(tape $-$ odometry) $=\SigS$\,mm (mean
+$-6.9$\,mm). One confirmation drive today: odometry \ConfOdo\,m, tape \ConfTape\,m, error \ConfErr\,mm, inside
+$2\sigma_s$, so the value was kept. (The sheet asks for three drives of $\approx D/2$; reusing Phase~4's eight
+1.2\,m drives is a deviation, stated here.)
+
+%------------------------------------------------------------------------------
+\section{The estimator}\label{sec:kf}
+State $x=(D,s,y_2,y_3)$; the three tags share one depth $D$ --- this is where the collinearity of the centres enters
+the model. Initialisation (K6--K10): $R=\sigma_\text{rel}^2$; $D=D_r$ with $\sigma_r^2$ (the range enters
+\emph{once}); $s=s_o$ with $\sigma_s^2$ (the odometry enters \emph{once}); $y_i=(D-s)\tan z_i$ from the first halfway
+frame with variance $0.300^2$\,m$^2$; $P$ diagonal. There is no motion model and no $Q$ (K11). For each relative
+bearing (K12--K24), with $a=\bar D$ at the start or $\bar D-\bar s$ at halfway:
+\begin{gather*}
+q=a^2+\bar y_i^2,\quad h=\operatorname{atan2}(\bar y_i,a),\quad e=\operatorname{wrap}(z-h),\\
+H=\big[-\bar y_i/q,\ \{0\text{ or }+\bar y_i/q\},\ a/q\text{ at }y_i,\ 0\big],\\
+g=\bar PH^\top,\quad S=Hg+R,\quad d^2=e^2/S\ (\text{reject if }>3.84),\\ K=g/S,\quad x=\bar x+Ke,\quad
+P=\bar P-gg^\top/S .
+\end{gather*}
+Every division is by a scalar; $P$ stays symmetric and no diagonal entry grows (checked after every reading).
+Afterwards (K25--K29): $d_{12}=|y_2|$, $d_{13}=|y_3|$, $d_{23}=|y_2-y_3|$ with
+$\sigma_{23}^2=P_{22}+P_{33}-2P_{23}$ (the cross term carries the shared scale error), the shifts
+$D-D_r$, $s-s_o$, the mean $d^2$ of the accepted readings, and the 95\,\% ellipses ($2.448\sqrt{\lambda}$).
+
+\textbf{Assumptions.} Tags fixed and collinear on a line square to the path; the robot drives along $+x$ without
+turning or sideways drift; the bearing noise is white with $\sigma_\text{rel}$; the range and the odometry carry
+independent errors $\sigma_r$, $\sigma_s$.
+
+%------------------------------------------------------------------------------
+\needspace{10\baselineskip}
+\section{Half-distance movement and odometry}\label{sec:drive}
+\begin{table}[H]\centering\small
+\begin{tabular}{cccccc}\toprule
+trial & $D_r/2$ commanded (m) & $s_o$ reached (m) & $s_o/D_r$ & heading at the stop & odometry stalls\\\midrule
+01 & 0.9504 & 0.9492 & 0.499 & $-0.36^\circ$ & 0\\
+02 & 0.9513 & 0.9686 & 0.509 & $-0.28^\circ$ & 0\\
+03 & 0.9503 & 0.9698 & 0.510 & $-0.56^\circ$ & 2 ($0.3$\,s each, held still)\\
+04 & 0.9496 & 0.9390 & 0.494 & $-0.39^\circ$ & 0\\
+05 & 0.9481 & 0.9592 & 0.506 & $+0.11^\circ$ & 0\\
+\bottomrule\end{tabular}
+\caption{The commanded half-distance and what the odometry reported. The stop overshoots or undershoots by up to
+2\,cm (deceleration and settling); the filter uses the travel the odometry measured, $s_o$, not the command.}\label{tab:drive}
+\end{table}
+
+%------------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+Table~\ref{tab:summary} gives the score; Table~\ref{tab:trials} on the next page lists every trial.
+
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}\toprule
+pair & tape (mm) & MAE (mm) & errors (mm) & range (mm) & mean signed (mm) & mean $\sigma$ (mm) & one sign?\\\midrule
+\tableinput{generated/table_summary.tex}
+\bottomrule\end{tabular}
+\caption{Summary over the five trials. All five errors of each pair share a sign: a scale error, not noise, which
+averaging will not remove.}\label{tab:summary}
+\end{table}
+\begin{landscape}
+\begin{table}[p]\centering\small
+\begin{tabular}{c ccc c cc cc cc cc}\toprule
+& \multicolumn{3}{c}{sensors (m)} & & \multicolumn{2}{c}{tag positions (m)} &
+\multicolumn{2}{c}{Tags 1--2 (mm)} & \multicolumn{2}{c}{Tags 1--3 (mm)} & \multicolumn{2}{c}{Tags 2--3 (mm)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+trial & $r$ & $D_r$ & $s_o$ & $D$ & $y_2$ & $y_3$ & est.\,$\pm\sigma$ & error & est.\,$\pm\sigma$ & error & est.\,$\pm\sigma$ & error\\\midrule
+\tableinput{generated/table_trials.tex}
+\midrule
+tape & & & & & & & \TapeDOneTwo & & \TapeDOneThree & & \TapeDTwoThree & \\
+\bottomrule\end{tabular}
+\caption{Every trial: the initial range, the travel, the estimated tag positions, the estimated pairwise distances
+with their $1\sigma$ (K26) and the signed error (estimate $-$ tape).}\label{tab:trials}
+\end{table}
+\end{landscape}
+
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{figures/fig_map.png}
+\caption{K29: the map of the five trials, each tag at $(D,y_i)$ with its 95\,\% ellipse; the zooms show every trial
+against the taped positions.}\label{fig:map}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.85\linewidth]{figures/fig_errors.png}
+\caption{Signed errors per trial and pair.}\label{fig:errors}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{cccccc}\toprule
+trial & $D-D_r$ (mm) & $s-s_o$ (mm) & mean $d^2$ (accepted) & accepted & rejected\\\midrule
+\tableinput{generated/table_k27k28.tex}
+\bottomrule\end{tabular}
+\caption{K27 and K28. In trials 1, 2, 3 and 5 all 80 halfway readings failed the gate, so the bearings did not move
+the range or the odometry ($D=D_r$, $s=s_o$) and the accepted start readings fit almost perfectly (mean $d^2\approx0$).
+In trial 4 the Tag~2 halfway readings passed and moved $D$ by $+15$\,mm and $s$ by $-14$\,mm.}\label{tab:k27}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/fig_k27.png}\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}\includegraphics[width=\linewidth]{figures/fig_k28.png}\end{minipage}
+\caption{K27 (left) and K28 (right).}\label{fig:k28}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.9\linewidth]{figures/fig_convergence.png}
+\caption{One trial reading by reading: the state and its $1\sigma$ as the relative bearings arrive.}\label{fig:conv}
+\end{figure}
+
+%------------------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+\subsection{Reliability of the map}
+The five trials repeat to within 4--8\,mm per pair, close to the filter's own $1\sigma$ (2.5--5.8\,mm), so the
+\emph{precision} is what the noise model predicts. The \emph{accuracy} is not: Tags 1--2 is within about $1\sigma$
+(+3.3\,mm), Tags 2--3 about $1\sigma$ ($-6.1$\,mm), but Tags 1--3 is short by 13.4\,mm, about $5\sigma$, in every
+trial. Errors that share one sign and exceed $\sigma$ are a bias the model does not contain; the reported
+$\sigma$ are therefore lower bounds on the true uncertainty. With the halfway readings gated out, the scale of the
+map rests on the range: $\sigma_D\approx\SigDmean$\,mm out of 1.90\,m.
+
+\subsection{The halfway view disagreed with range and odometry}
+The sheet's point of the second viewpoint is that it pins $D/s$. Here it pointed somewhere else. Comparing each
+tag's start and halfway bearings alone gives $(D-s)/D=\tan z_\text{start}/\tan z_\text{half}$, independent of $D$:
+
+\begin{table}[H]\centering\small
+\begin{tabular}{ccccc}\toprule
+trial & $D_r-s_o$ (ToF, odometry) & $D-s$ from Tag 2's bearings & from Tag 3's bearings & $\beta_1$ at halfway\\\midrule
+\tableinput{generated/table_halfway.tex}
+\bottomrule\end{tabular}
+\caption{Depth left to the tag line at halfway (m). The bearings put it 2--3\,cm (Tag 2) and 5--6\,cm (Tag 3) farther
+than the range and the odometry; with $\sigma_\text{rel}=2.3$\,mrad such readings have $d^2\gg3.84$.}\label{tab:halfway}
+\end{table}
+
+Candidate causes, in the order the numbers support them:
+\begin{itemize}
+\item \lead{Depth of the projection centre.} The origin is the camera's projection centre, not its glass. Taped at
+0.120\,m behind the bumper, while Phase~4's fit put it at 0.167\,m. A deeper centre adds the same amount to $D$ and to
+$D-s$; 3--5\,cm would remove most of Table~\ref{tab:halfway}'s gap. $\alpha$ was fitted at one depth only, which cannot
+separate $\alpha$ from this depth.
+\item \lead{Lens distortion at wide angles.} At halfway Tags 2 and 3 sit at 25$^\circ$ and $-19^\circ$, beyond the
+$\pm23^\circ$ of the $\alpha$ fit, whose residuals already bend ($-4$, $+2$, $+2$\,px). Distortion that compresses the
+edges makes both halfway angles too small, the pattern seen; the larger Tag~3 gap says it is not symmetric.
+\item \lead{Odometry reading long.} Phase~4's drives and today's check ($-17.5$\,mm) show the odometry over-reads; a
+1--2\,cm shorter true $s$ explains part of the gap.
+\item \lead{Sideways drift.} Tag~1 was at $-1.1^\circ$ to $-2.2^\circ$ at halfway with the odometry heading within
+$0.6^\circ$: the camera ended 2--4\,cm left of the path (Table~\ref{tab:halfway}). The model assumes $y=0$ at halfway.
+Adding this offset to the prediction was tested offline: it does not close the gap, so drift is a secondary effect
+here --- but it is exactly the assumption the arena does not honour.
+\item \lead{A tag line not quite square, tags not quite collinear.} The carton faces were aligned within 1\,cm;
+$d_{12}+d_{13}=805$\,mm against $d_{23}=801$\,mm taped, so the line bends by a few millimetres. A depth offset of a
+side tag changes its halfway bearing far more than its start bearing, and would appear as a per-tag gap.
+\end{itemize}
+The gate did its job: rather than letting inconsistent readings drag $D$ and $s$, it kept them out and counted them
+(K28). The cost is that the scale of the map then rests on the range and its bias correction alone, and the
+remaining one-sign errors are what is left of the camera model's systematic error.
+
+\subsection{Sensor offsets, noise, visibility and odometry}
+\begin{itemize}
+\item \lead{Offsets.} $\Delta x$ enters $D$ one to one; an error of 1\,cm in $\Delta x$ is a 0.5\,\% scale error of
+the whole map (about 4\,mm on $d_{23}$).
+\item \lead{Range.} The DJI ToF read $+3.4$ to $+4.4\,\%$ long; uncorrected, this alone would have made every distance
+about 4\,\% too long ($\approx 32$\,mm on $d_{23}$). Averaging 50 readings removes the flicker (2--4\,mm) but not this
+bias (N8), which is why the N6 correction matters more than the averaging.
+\item \lead{Measurement noise.} The bearing flicker (0.13\,mrad) is far below one pixel; the floor
+$\sqrt2/\alpha$ dominates. With 80 accepted start readings the side positions reach 2.5--3.5\,mm $1\sigma$.
+\item \lead{Visibility.} A tag without its white quiet zone is not found, whatever its size; the 200\,mm prints gave
+62\,px at the start, comfortably above the detector's limit.
+\item \lead{Odometry.} The stop lands within $\pm2$\,cm of $D_r/2$; the filter uses the measured $s_o$, and its
+$\sigma_s=\SigS$\,mm is what the halfway geometry is weighed against.
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\section{Conclusions}
+Three tags were mapped from one ToF range, one half-drive on odometry and relative bearings, with the filter written
+out in the sheet (K6--K29) and checked against its worked example. Over five trials the pairwise distances came out
+within \MAEOneTwo, \MAEOneThree\ and \MAETwoThree\,mm (MAE) of the tape, repeatable to a few millimetres. The halfway
+view disagreed with the range and the odometry by a few centimetres and was gated out; the remaining errors are
+systematic. The next steps follow from that: fit $\alpha$ and the projection-centre depth together from tags at two
+depths, model the lens distortion over the full field used at halfway, and tape the robot's lateral offset at
+halfway so the drift can enter the model.
+
+\appendix
+\section{Reproduction}\label{sec:repro}
+Repository: \url{\repoURL}.\\ Video: \url{\videolink}.
+\begin{itemize}
+\item \code{python3 -m pytest -q} --- the worked example (K11--K24 reproduce every number) and the scripts.
+\item \code{python3 scripts/replay.py --lock}, then \code{scripts/score.py},\\ \code{scripts/figures.py} and
+\code{scripts/fill_report.py} --- every table and figure of this report from the logs in \code{data/}.
+\item \code{python3 scripts/make_film2.py --render-3d} --- the video, drawn from the same logs.
+\end{itemize}
+
+\end{document}

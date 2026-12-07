@@ -39,6 +39,11 @@ def load(root: Path | str | None = None) -> dict:
     values = {k: v for k, v in cal.items() if k != "records"}
     cfg = _merge(cfg, values)
     cfg["_calibrated"] = sorted(values)
+    rob = cfg.get("robot", {})
+    if rob.get("tof_behind_front") is not None:
+        # both depths taped from the same front edge, so dx = lens depth - sensor depth; the lens depth may come
+        # from the alpha check's fit (calibration.yaml), the sensor depth is a tape
+        rob["tof_dx"] = float(rob["lens_behind_front"]) - float(rob["tof_behind_front"])
     return cfg
 
 

@@ -98,7 +98,9 @@ class Day:
         log('1: tape the ToF sensor offset dx (sensor face ahead of the lens)')
         dx = self.world['robot']['tof_dx'] + self.rng.normal(0, self.world['tape']['layout_sigma'])
         p = self.work / 'config' / 'params.yaml'
-        p.write_text(re.sub(r'(?m)^(  tof_dx:\s*)[-+0-9.]+', lambda m: f'{m.group(1)}{dx:.3f}', p.read_text()))
+        text = re.sub(r'(?m)^(  tof_dx:\s*)[-+0-9.]+', lambda m: f'{m.group(1)}{dx:.3f}', p.read_text())
+        text = re.sub(r'(?m)^(  tof_behind_front:\s*)[-+0-9.]+', r'\1null', text)     # the sim tapes dx directly
+        p.write_text(text)
         self.truth['tof_dx_taped'] = dx
 
     def alpha(self):

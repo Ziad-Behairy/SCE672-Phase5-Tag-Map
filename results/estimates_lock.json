@@ -1,0 +1,27 @@
+{
+  "locked_at": "2026-12-07 15:15:51",
+  "sha256": "3190ec25859873e0ae9f0ece767999a1c86114a2ce40a3cc1e937c1761bb2021",
+  "trials": [
+    "trial_01",
+    "trial_02",
+    "trial_03",
+    "trial_04",
+    "trial_05"
+  ],
+  "camera": {
+    "alpha": 615.86,
+    "u0": 656.21,
+    "width": 1280,
+    "height": 720
+  },
+  "noise": {
+    "sigma_rel": 0.0022963231292389423,
+    "sigma_r": 0.01425,
+    "sigma_s": 0.00948
+  },
+  "tof_correction": {
+    "c0": -0.02531,
+    "c1": 0.05524
+  },
+  "tof_dx": 0.095
+}

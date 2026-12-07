@@ -104,7 +104,10 @@ def main():
     if a.apply:
         rec = dict(step='alpha check', date=now_str(), points=len(rows), alpha=alpha, u0=u0, lens_behind_front=lens,
                    rms_px=rms, fit_lens=a.fit_lens, file=str(POINTS.relative_to(CALIB_DIR.parents[1])))
-        path = C.write_calibration({'camera': {'alpha': round(alpha, 2), 'u0': round(u0, 2)}}, 'alpha', rec)
+        values = {'camera': {'alpha': round(alpha, 2), 'u0': round(u0, 2)}}
+        if a.fit_lens:      # the fitted pinhole depth also sets tof_dx = lens depth - ToF depth (kf_tags.config.load)
+            values['robot'] = {'lens_behind_front': round(lens, 4)}
+        path = C.write_calibration(values, 'alpha', rec)
         print(f'written to {path}')
     else:
         next_step('python3 scripts/check_alpha.py --fit --apply      (if the fit is good)')

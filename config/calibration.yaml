@@ -1,0 +1,128 @@
+# WRITTEN BY THE CALIBRATION SCRIPTS (scripts/calib_*.py, check_alpha.py). Do not edit by hand.
+# kf_tags.config.load() lays these values over config/params.yaml.
+noise:
+  sigma_s: 0.00948
+  sigma_r: 0.01425
+  sigma_rel: 0.0022963231292389423
+records:
+  travel:
+    step: N7
+    source: Phase 4 trials 1-8 (~/sce672_phase4/data/trials), same floor and drive
+      controller, 1.20 m straight drives (= D/2 for D = 2.4), each taped (front-rear
+      method, robot centre)
+    decided: '2026-12-06 by Ziad: same floor as Phase 4, reuse; one confirmation drive
+      on the Phase 5 day'
+    drives:
+    - trial: 1
+      odom: 1.20167
+      tape_x: 1.19
+      error: -0.01167
+      taped_at: '2026-12-06 00:09:29'
+    - trial: 2
+      odom: 1.21001
+      tape_x: 1.19902
+      error: -0.01099
+      taped_at: '2026-12-06 00:14:56'
+    - trial: 3
+      odom: 1.24843
+      tape_x: 1.24702
+      error: -0.00141
+      taped_at: '2026-12-06 00:17:11'
+    - trial: 4
+      odom: 1.23
+      tape_x: 1.23001
+      error: 1.0e-05
+      taped_at: '2026-12-06 00:21:58'
+    - trial: 5
+      odom: 1.21554
+      tape_x: 1.207
+      error: -0.00854
+      taped_at: '2026-12-06 00:26:10'
+    - trial: 6
+      odom: 1.21037
+      tape_x: 1.21501
+      error: 0.00464
+      taped_at: '2026-12-06 00:29:34'
+    - trial: 7
+      odom: 1.2076
+      tape_x: 1.195
+      error: -0.0126
+      taped_at: '2026-12-06 00:31:36'
+    - trial: 8
+      odom: 1.2144
+      tape_x: 1.2
+      error: -0.0144
+      taped_at: '2026-12-06 00:34:03'
+    rms: 0.009483791435918442
+    mean: -0.00687
+    confirmation_drive:
+      date: '2026-12-07'
+      file: data/calibration/travel_drives.csv
+      drive: 1
+      odometry: 1.2175
+      tape: 1.2
+      error: -0.0175
+      z: -1.85
+      verdict: 'inside 2 sigma (19 mm): Phase 4 sigma_s kept; odometry again over-reads
+        (Phase 4 mean -6.9 mm)'
+  alpha:
+    step: alpha check
+    date: '2026-12-07 13:41:10'
+    points: 3
+    alpha: 615.8611
+    u0: 656.205
+    lens_behind_front: 0.12
+    rms_px: 2.841155046807542
+    fit_lens: false
+    file: data/calibration/alpha_points.csv
+  tof:
+    step: N6
+    date: '2026-12-07 14:43:43'
+    corrected: true
+    c0: -0.02531223713735522
+    c1: 0.05524045994696806
+    sigma_r: 0.014253272260933647
+    distances:
+    - tape: 1.2
+      n: 50
+      mean: 1.2407
+      std: 0.001593993828887242
+      bias: 0.04069999999999996
+      max_error_after: 0.006020211817044041
+    - tape: 1.5
+      n: 50
+      mean: 1.5663999999999996
+      std: 0.0044675702203176865
+      bias: 0.06639999999999957
+      max_error_after: 0.014253272260933647
+    - tape: 1.8
+      n: 50
+      mean: 1.87564
+      std: 0.0029881398213330943
+      bias: 0.07563999999999993
+      max_error_after: 0.00893218250352823
+    file: data/calibration/tof_readings.csv
+  sigma_rel:
+    step: N3-N5
+    date: '2026-12-07 14:45:49'
+    alpha: 615.86
+    u0: 656.21
+    n: 300
+    std_z2: 0.00013200790550559868
+    std_z3: 0.00012927630044141854
+    measured: 0.00013200790550559868
+    floor: 0.0022963231292389423
+    sigma_rel: 0.0022963231292389423
+    std_b:
+    - 9.864349670050651e-05
+    - 0.00011159956429421175
+    - 9.686922710632188e-05
+    mean_z2: 0.41318223163204965
+    mean_z3: -0.32173717250517236
+    file: data/calibration/sigma_rel_frames.csv
+camera:
+  alpha: 615.86
+  u0: 656.21
+tof_correction:
+  c0: -0.02531
+  c1: 0.05524

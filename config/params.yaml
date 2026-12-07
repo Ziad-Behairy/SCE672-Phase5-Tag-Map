@@ -20,16 +20,20 @@ tags:
 # The estimator never reads it, and the tape-measured pairwise distances go in data/tape.yaml only after the
 # estimates are locked (scripts/replay.py --lock).
 layout_plan:
-  D: 2.400              # m, camera at the start -> tag line
-  y2: +0.600            # m, Tag 2 along the line from Tag 1, + = left
-  y3: -0.450            # m
+  D: 1.89              # m, camera at the start -> tag line
+  y2: 0.45            # m, Tag 2 along the line from Tag 1, + = left
+  y3: -0.34            # m
   tag_size: 0.200       # m, black square of the printed tag (155 mm is only ~40 px at 2.47 m: print 200 mm)
 
 # ---------------------------------------------------------------- reference points
 robot:
-  tof_dx: 0.000         # m, MEASURE: how far the ToF sensor face is AHEAD of the camera lens along x (sheet: D = r + dx)
+  tof_dx: 0.095         # m, ToF sensor face AHEAD of the camera lens (sheet: D = r + dx). DERIVED when
+                        # tof_behind_front is set: dx = lens_behind_front - tof_behind_front
   cam_offset: -0.007    # m, robot centre -> lens along x (Phase 4). Only for drawing the robot; s is the same for all points
-  lens_behind_front: 0.167   # m, chassis front edge -> lens, along x (Phase 4: 0.160 - (-0.007)). check_alpha.py tapes from the front
+  lens_behind_front: 0.120  # m, front bumper -> lens centre, along x, taped 2026-12-07 (Ziad; replaces Phase 4's 0.167)
+  tof_behind_front: 0.025    # m, front bumper -> ToF sensor face, along x, taped 2026-12-07
+  lens_height: 0.330         # m, floor -> lens centre, taped 2026-12-07 (tag centres at this height)
+  tof_height: 0.135          # m, floor -> ToF centre, taped 2026-12-07 (board must cover it)
 
 # ---------------------------------------------------------------- ToF range, once at the start (K2, K7)
 tof:

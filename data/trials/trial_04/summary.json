@@ -1,0 +1,133 @@
+{
+  "trial": 4,
+  "calibration_drive": false,
+  "valid": true,
+  "reason": "complete",
+  "r_mean": 1.8828999996185303,
+  "r_std": 0.004016545210649996,
+  "n_tof": 50,
+  "D_r_live": 1.8991986036396027,
+  "path_length": 0.9495993018198013,
+  "s_o": 0.9389873299965069,
+  "heading_end_odom_deg": -0.38999999999999957,
+  "drive_stop_reason": "path_length reached",
+  "n_start_frames": 40,
+  "n_halfway_frames": 40,
+  "n_odom_increments": 222,
+  "n_odom_glitches": 0,
+  "stall_pauses": 0,
+  "drive_time_s": 14.551987886428833,
+  "t_start_unix": 1796645642.9640658,
+  "config": {
+    "camera": {
+      "alpha": 615.86,
+      "u0": 656.21,
+      "width": 1280,
+      "height": 720
+    },
+    "tags": {
+      "family": "tag36h11",
+      "ids": [
+        1,
+        2,
+        3
+      ]
+    },
+    "layout_plan": {
+      "D": 1.89,
+      "y2": 0.45,
+      "y3": -0.34,
+      "tag_size": 0.2
+    },
+    "robot": {
+      "tof_dx": 0.095,
+      "cam_offset": -0.007,
+      "lens_behind_front": 0.12,
+      "tof_behind_front": 0.025,
+      "lens_height": 0.33,
+      "tof_height": 0.135
+    },
+    "tof": {
+      "topic": "range_0",
+      "burst": 50,
+      "min_valid": 0.1,
+      "max_valid": 4.0,
+      "timeout": 10.0
+    },
+    "bursts": {
+      "frames": 40,
+      "timeout": 20.0,
+      "settle_before": 1.0
+    },
+    "noise": {
+      "sigma_rel": 0.0022963231292389423,
+      "sigma_r": 0.01425,
+      "sigma_s": 0.00948
+    },
+    "tof_correction": {
+      "c0": -0.02531,
+      "c1": 0.05524
+    },
+    "detector": {
+      "rate": 15.0,
+      "quad_decimate": 1.0,
+      "min_decision_margin": 20.0,
+      "image_topic": "camera/image_color"
+    },
+    "drive": {
+      "calib_path_length": 1.2,
+      "control_rate": 20.0,
+      "drive_sign": -1.0,
+      "odom_v_sign": -1.0,
+      "odom_w_sign": 1.0,
+      "odom_max_jump": 0.25,
+      "odom_max_dyaw": 0.5,
+      "odom_stale": 0.3,
+      "cmd_keepalive": 0.3,
+      "max_speed": 0.15,
+      "min_speed": 0.07,
+      "max_accel": 0.25,
+      "slowdown_gain": 0.6,
+      "heading_gain": 1.0,
+      "max_turn_rate": 0.3,
+      "fixes_before_start": 0,
+      "wait_limit": 15.0,
+      "stop_time": 1.0,
+      "stop_speed": 0.01,
+      "settle_time": 2.0,
+      "tof_stop": 0.3,
+      "tof_ignore_below": 0.02,
+      "drive_limit": 30.0
+    }
+  },
+  "live_estimate": {
+    "trial": "trial_04",
+    "r_mean": 1.8828999996185303,
+    "D_r": 1.8991986036396027,
+    "s_o": 0.9389873299965069,
+    "sigma_r": 0.01425,
+    "sigma_s": 0.00948,
+    "sigma_rel": 0.0022963231292389423,
+    "n_start_frames": 40,
+    "n_halfway_frames": 40,
+    "D": 1.9146135361036039,
+    "s": 0.9247705895157335,
+    "y2": 0.4601661928084504,
+    "y3": -0.34010619608976755,
+    "sigma_D": 0.011590554538875978,
+    "sigma_s_post": 0.005693870957701105,
+    "sigma_y2": 0.002943929558009885,
+    "sigma_y3": 0.002175110333056603,
+    "d12": 0.4601661928084504,
+    "s12": 0.002943929558009885,
+    "d13": 0.34010619608976755,
+    "s13": 0.002175110333056603,
+    "d23": 0.800272388898218,
+    "s23": 0.005013315347078472,
+    "dD": 0.015414932464001163,
+    "ds": -0.014216740480773371,
+    "mean_d2": 0.03199089534716278,
+    "accepted": 120,
+    "rejected": 40
+  }
+}

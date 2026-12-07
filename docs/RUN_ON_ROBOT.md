@@ -29,14 +29,18 @@ Arm at the Phase 3/4 pose: `~/sce672_phase4/scripts/robot/arm_home.sh`.
 T2 `ros2 run rm_tag_map tag_detector`, T3 `python3 scripts/sign_check.py`: push 10 cm forward → `sum ds ≈ +0.10`;
 turn ~20° left → `sum dtheta ≈ +0.35`; Tag 1 left in the picture → `beta > 0`. (Phase 4 signs: drive -1, odom_v -1.)
 
-## 3. Alpha check (separate setup, NOT the scored board)
-One Tag 1 print, at camera height, facing the robot, **1.30 m ahead of the chassis front**; five lateral offsets:
+## 3. Alpha check + lens depth (separate setup, NOT the scored board)
+One Tag 1 print, centre at lens height (0.33 m), facing the robot. `front` is taped from the **front bumper**
+(the same edge as `tof_behind_front`); five lateral offsets at **two** depths:
 ```bash
 python3 scripts/check_alpha.py --front 1.30 --left 0.60      # then 0.30, 0.00, -0.30, -0.60
-python3 scripts/check_alpha.py --fit                         # residuals < ~0.5 px and no pattern? then:
-python3 scripts/check_alpha.py --fit --apply
+python3 scripts/check_alpha.py --front 1.80 --left 0.60      # then 0.30, 0.00, -0.30, -0.60
+python3 scripts/check_alpha.py --fit --fit-lens              # residuals < ~0.5 px and no pattern? then:
+python3 scripts/check_alpha.py --fit --fit-lens --apply      # alpha, u0 and lens_behind_front
 ```
-Why: every pairwise distance scales with 1/alpha (1 % in alpha = 1 % in d23 = 10 mm).
+Why: every pairwise distance scales with 1/alpha (1 % in alpha = 1 % in d23 = 10 mm), and
+tof_dx = lens_behind_front - tof_behind_front, so the fitted pinhole depth also sets D = r + dx
+(taped to the glass 0.120 m, Phase 4 fit 0.167 m: 4.7 cm in D, about 2 % in every distance).
 
 ## 4. The board and the start
 Board square to the path, Tag 1 centre on the path line, Tag 2 **left** (+0.600), Tag 3 **right** (−0.450), all at
