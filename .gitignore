@@ -12,7 +12,7 @@ data/frames/
 # rendered video and LaTeX build products
 results/video/*
 !results/video/phase5_trial_01.mp4
-!results/video/phase5_film.mp4
+!results/video/Ziad_Aboelkhir_Phase5.mp4
 report/*.aux
 report/*.log
 report/*.out
