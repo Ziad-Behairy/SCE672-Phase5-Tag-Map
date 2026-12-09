@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 5 — Inside the Kalman Filter</title>
+<style>
+:root{
+  --bg:#0b0f17; --panel:#121826; --line:#243047; --ink:#e8edf6; --mute:#8a97ad; --dim:#56627a;
+  --D:#b48cff; --s:#4ade80; --t1:#e8edf6; --t2:#38bdf8; --t3:#fb923c; --bad:#f43f5e; --gold:#facc15;
+  --serif:"STIX Two Math","Cambria Math","Latin Modern Math",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);
+  font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.slide{position:absolute;inset:0;padding:56px 72px;opacity:0;pointer-events:none;transition:opacity .5s}
+.slide.on{opacity:1;pointer-events:auto}
+h1{font-size:64px;font-weight:750;letter-spacing:-1.5px;line-height:1.05}
+h2{font-size:40px;font-weight:700;letter-spacing:-.6px}
+h2 .q{color:var(--gold)}
+.kicker{font-size:15px;letter-spacing:3px;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.sub{color:var(--mute);font-size:22px;margin-top:10px}
+.m{font-family:var(--serif);font-style:italic}
+.mr{font-family:var(--serif)}
+.cD{color:var(--D)}.cs{color:var(--s)}.c2{color:var(--t2)}.c3{color:var(--t3)}.cb{color:var(--bad)}.cg{color:var(--gold)}.cm{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.frag{opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+.frag.show{opacity:1;transform:none}
+svg text{font-family:inherit}
+.foot{position:absolute;left:72px;right:72px;bottom:22px;display:flex;justify-content:space-between;color:var(--dim);font-size:14px}
+#bar{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--t2),var(--D));transition:width .4s}
+.badge{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+/* controls */
+.ctrl{display:flex;align-items:center;gap:16px;font-size:17px;color:var(--mute)}
+.btn{background:#1b2436;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 16px;font-size:16px;cursor:pointer}
+.btn:hover{border-color:var(--t2)}
+.btn.sel{background:#1e3a5f;border-color:var(--t2)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;background:var(--line);border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--gold);cursor:pointer;border:none}
+/* equations */
+.eq{font-family:var(--serif);font-size:25px;line-height:1.25;padding:9px 16px;border-left:3px solid transparent;border-radius:6px;transition:all .35s;opacity:.18}
+.eq.show{opacity:1}
+.eq.cur{border-left-color:var(--gold);background:rgba(250,204,21,.07)}
+.eq .tag{font-family:Inter,system-ui,sans-serif;font-size:12px;color:var(--dim);display:inline-block;width:52px;font-style:normal}
+.eq .num{font-family:"JetBrains Mono",Consolas,monospace;font-size:19px;color:var(--gold);font-style:normal;margin-left:10px}
+.eq i{font-style:italic}
+/* notes */
+#notes{position:fixed;right:0;top:0;bottom:0;width:430px;background:#0e1420ee;border-left:1px solid var(--line);
+  padding:24px 26px;font-size:18px;line-height:1.55;color:#d6deeb;transform:translateX(100%);transition:transform .3s;z-index:9;overflow:auto}
+#notes.on{transform:none}
+#notes h4{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+#notes .time{color:var(--gold);font-weight:600}
+#timer{position:fixed;left:14px;top:12px;font:600 16px/1 "JetBrains Mono",Consolas,monospace;color:var(--mute);z-index:9;display:none}
+#help{position:fixed;left:14px;bottom:10px;color:#3a4660;font-size:12px;z-index:9}
+table.t{border-collapse:collapse;font-size:19px;width:100%}
+table.t th{color:var(--mute);font-weight:500;font-size:14px;text-transform:uppercase;letter-spacing:1px;padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+table.t td{padding:9px 10px;border-bottom:1px solid #1a2235;text-align:right;font-family:"JetBrains Mono",Consolas,monospace}
+table.t td:first-child,table.t th:first-child{text-align:left}
+.card{padding:18px 22px}
+.big{font-size:44px;font-weight:700;font-family:"JetBrains Mono",Consolas,monospace}
+.lab{font-size:14px;color:var(--mute);letter-spacing:1px;text-transform:uppercase}
+.callout{font-size:21px;line-height:1.45;padding:14px 20px;border-left:3px solid var(--gold);background:rgba(250,204,21,.05);border-radius:6px}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ======================================================= 1 TITLE -->
+<section class="slide" data-steps="0">
+  <svg id="titleBg" width="1600" height="900" style="position:absolute;inset:0"></svg>
+  <div style="position:absolute;left:96px;top:250px;width:900px">
+    <div class="kicker">SCE-672 · Project Phase 5 · KFUPM</div>
+    <h1>Inside the Kalman filter<br><span style="color:var(--mute);font-weight:600">mapping three tags from one range</span></h1>
+    <div class="sub" style="margin-top:28px">How <span class="m">P</span> shrinks · what <span class="m">S</span>, <span class="m">K</span>, <span class="m">e</span>, <span class="m">d</span>² do · predict &amp; correct · the arena</div>
+    <div style="margin-top:56px;font-size:20px">Ziad Aboelkhir <span class="cm">· Prof. Aamer Iqbal Bhatti · RoboMaster EP, ROS 2</span></div>
+  </div>
+</section>
+
+<!-- ======================================================= 2 ARENA -->
+<section class="slide" data-steps="5">
+  <div class="kicker">Question 4</div>
+  <h2><span class="q">What is the arena?</span></h2>
+  <svg id="arena" width="1456" height="640" style="position:absolute;left:72px;top:150px"></svg>
+  <div id="arenaCap" class="panel card" style="position:absolute;right:60px;top:170px;width:360px;font-size:19px;line-height:1.5"></div>
+</section>
+
+<!-- ======================================================= 3 STATE + LOOP -->
+<section class="slide" data-steps="3">
+  <div class="kicker">The filter in one picture</div>
+  <h2>Four numbers, one matrix, one loop</h2>
+  <div style="position:absolute;left:72px;top:160px;width:640px">
+    <div class="panel card frag" data-f="0">
+      <div class="lab">State — what we estimate</div>
+      <div class="mr" style="font-size:34px;margin:12px 0 8px"><i>x</i> = [ <i class="cD">D</i>, <i class="cs">s</i>, <i class="c2">y</i><sub class="c2">2</sub>, <i class="c3">y</i><sub class="c3">3</sub> ]<sup>T</sup></div>
+      <div style="font-size:18px;line-height:1.7;color:#c9d3e3">
+        <span class="cD">D</span> start → board depth <span class="cm">(ToF gives a first guess)</span><br>
+        <span class="cs">s</span> distance driven <span class="cm">(odometry gives a first guess)</span><br>
+        <span class="c2">y₂</span>, <span class="c3">y₃</span> where Tags 2, 3 sit along the board <span class="cm">(no guess: ±300 mm)</span>
+      </div>
+    </div>
+    <div class="panel card frag" data-f="1" style="margin-top:18px">
+      <div class="lab">Covariance P — how sure we are (start, K10)</div>
+      <svg id="P0" width="596" height="230"></svg>
+    </div>
+  </div>
+  <svg id="loop" width="760" height="640" style="position:absolute;right:50px;top:150px"></svg>
+</section>
+
+<!-- ======================================================= 4 PREDICT / CORRECT -->
+<section class="slide" data-steps="8">
+  <div class="kicker">Question 3</div>
+  <h2><span class="q">How are prediction and correction done?</span></h2>
+  <div class="ctrl" style="position:absolute;left:72px;top:128px">Show reading
+    <button class="btn pcBtn" data-k="0">#1 first ever</button>
+    <button class="btn pcBtn" data-k="40">#41 first halfway</button>
+    <button class="btn pcBtn" data-k="79">#80 last</button>
+    <span id="pcWhat" style="margin-left:10px"></span>
+  </div>
+  <div id="eqs" style="position:absolute;left:60px;top:186px;width:820px"></div>
+  <div class="panel" style="position:absolute;right:60px;top:186px;width:640px;height:520px;padding:14px">
+    <div class="lab" style="padding:4px 8px" id="gTitle">One state, before and after</div>
+    <svg id="gauss" width="610" height="470"></svg>
+  </div>
+</section>
+
+<!-- ======================================================= 5 P -->
+<section class="slide" data-steps="0">
+  <div class="kicker">Question 1</div>
+  <h2><span class="q">How is P changing?</span></h2>
+  <div class="ctrl" style="position:absolute;left:72px;top:130px;width:1456px">
+    <button class="btn play" data-slider="kP">▶ Play</button>
+    <input type="range" id="kP" min="0" max="80" value="0" style="flex:1">
+    <span id="kPlab" style="width:330px;text-align:right;color:var(--ink)"></span>
+  </div>
+  <div class="panel" style="position:absolute;left:72px;top:190px;width:500px;height:470px;padding:14px">
+    <div class="lab" style="padding:2px 6px">P — σ on the diagonal, correlation off it</div>
+    <svg id="heat" width="470" height="420"></svg>
+  </div>
+  <div class="panel" style="position:absolute;left:590px;top:190px;width:500px;height:470px;padding:14px">
+    <div class="lab" style="padding:2px 6px">√diag P (mm), log scale</div>
+    <svg id="sig" width="470" height="420"></svg>
+  </div>
+  <div class="panel" style="position:absolute;left:1108px;top:190px;width:420px;height:470px;padding:14px">
+    <div class="lab" style="padding:2px 6px">95 % ellipses, zoomed (K29)</div>
+    <svg id="ell" width="390" height="420"></svg>
+  </div>
+  <div id="Pcall" class="callout" style="position:absolute;left:72px;right:72px;top:684px;min-height:110px"></div>
+</section>
+
+<!-- ======================================================= 6 S K e d2 -->
+<section class="slide" data-steps="0">
+  <div class="kicker">Question 2</div>
+  <h2><span class="q">What happens to S, K, e and d² — every variable</span></h2>
+  <div class="ctrl" style="position:absolute;left:72px;top:130px;width:1456px">
+    <button class="btn play" data-slider="kV">▶ Play</button>
+    <input type="range" id="kV" min="1" max="80" value="1" style="flex:1">
+    <span id="kVlab" style="width:330px;text-align:right;color:var(--ink)"></span>
+  </div>
+  <div class="panel" style="position:absolute;left:72px;top:188px;width:716px;height:300px;padding:12px"><svg id="vE" width="692" height="276"></svg></div>
+  <div class="panel" style="position:absolute;left:812px;top:188px;width:716px;height:300px;padding:12px"><svg id="vS" width="692" height="276"></svg></div>
+  <div class="panel" style="position:absolute;left:72px;top:504px;width:716px;height:300px;padding:12px"><svg id="vK" width="692" height="276"></svg></div>
+  <div class="panel" style="position:absolute;left:812px;top:504px;width:716px;height:300px;padding:12px"><svg id="vD" width="692" height="276"></svg></div>
+</section>
+
+<!-- ======================================================= 7 PROJECT -->
+<section class="slide" data-steps="1">
+  <div class="kicker">Back to the robot</div>
+  <h2>Same filter, five real trials</h2>
+  <div class="panel card" style="position:absolute;left:72px;top:160px;width:880px">
+    <table class="t" id="realT"></table>
+  </div>
+  <div class="panel" style="position:absolute;left:72px;top:590px;width:880px;height:230px;padding:10px"><svg id="errC" width="860" height="210"></svg></div>
+  <div style="position:absolute;left:990px;top:160px;width:538px">
+    <div class="panel card" style="margin-bottom:16px"><div class="lab">Simulated run (this talk)</div><div id="simSum" style="font-size:19px;margin-top:8px;line-height:1.6"></div></div>
+    <div class="callout frag" data-f="0" style="font-size:20px">
+      <b>Take-away.</b> The filter never moves the tags — it only moves its <i>belief</i>.
+      Every bearing is weighed by <span class="m">K = P̄Hᵀ/S</span>; <span class="m">P</span> can only shrink;
+      the gate keeps a bad frame out. Ranges + odometry + angles → a millimetre map.
+    </div>
+  </div>
+</section>
+
+<div class="foot"><span>Phase 5 · Kalman filter tag map</span><span id="pno"></span></div>
+<div id="bar"></div>
+</div>
+
+<div id="notes"><h4>Speaker notes · <span id="nTitle"></span></h4><div id="nBody"></div></div>
+<div id="timer">0:00</div>
+<div id="help" style="transition:opacity 1s">→ / space next · ← back · N notes · T timer · F full screen</div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const KF = window.KF, ST = KF.steps, NS="http://www.w3.org/2000/svg";
+const C = {D:"#b48cff",s:"#4ade80",t1:"#e8edf6",t2:"#38bdf8",t3:"#fb923c",bad:"#f43f5e",gold:"#facc15",mute:"#8a97ad",dim:"#56627a",line:"#243047",ink:"#e8edf6"};
+const SC = [C.D,C.s,C.t2,C.t3], NAMES=["D","s","y₂","y₃"];
+const $ = (q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
+function el(tag, attrs={}, parent){const e=document.createElementNS(NS,tag);for(const k in attrs){if(k==="text")e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
+const f1=(v,d=1)=>(+v).toFixed(d), mm=v=>(1000*v).toFixed(1), sgn=(v,d=1)=>(v>=0?"+":"−")+Math.abs(v).toFixed(d);
+function sci(v){ if(v===0) return "0"; const e=Math.floor(Math.log10(Math.abs(v))); const m=v/10**e; return m.toFixed(2)+"·10"+sup(e); }
+function sup(n){return String(n).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(c)]||(c==="-"?"⁻":c)).join("");}
+const sig=(P,i)=>Math.sqrt(P[i][i]);
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tween(ms, fn, done){const t0=performance.now();function f(t){const u=Math.min(1,(t-t0)/ms);fn(ease(u));if(u<1)requestAnimationFrame(f);else if(done)done();}requestAnimationFrame(f);}
+
+/* ---------------------------------------------------------------- deck */
+const slides=$$(".slide"); let cur=0, step=0;
+const enter=[], notes=[];
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);const st=$("#stage");st.style.transformOrigin="center";st.style.transform=`translate(-50%,-50%) scale(${s})`;}
+addEventListener("resize",fit);
+function show(i,s=0){
+  slides.forEach((x,j)=>x.classList.toggle("on",j===i)); cur=i; step=s;
+  applyFrags(); if(enter[i]) enter[i](step,true);
+  $("#pno").textContent=(i+1)+" / "+slides.length; $("#bar").style.width=((i+1)/slides.length*100)+"%";
+  $("#nTitle").textContent=(i+1)+" / "+slides.length; $("#nBody").innerHTML=notes[i]||"";
+}
+function applyFrags(){ $$(".frag",slides[cur]).forEach(f=>f.classList.toggle("show",+f.dataset.f<step)); }
+function next(){const n=+slides[cur].dataset.steps; if(step<n){step++;applyFrags();if(enter[cur])enter[cur](step,false);} else if(cur<slides.length-1) show(cur+1,0);}
+function prev(){ if(step>0){step--;applyFrags();if(enter[cur])enter[cur](step,true);} else if(cur>0) show(cur-1,+slides[cur-1].dataset.steps);}
+let t0=null;
+addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+  if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();next();}
+  else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==="n"||e.key==="N")$("#notes").classList.toggle("on");
+  else if(e.key==="t"||e.key==="T"){const t=$("#timer");t.style.display=t.style.display==="block"?"none":"block";t0=performance.now();}
+  else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+setInterval(()=>{if(t0===null)return;const s=Math.floor((performance.now()-t0)/1000);const t=$("#timer");t.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");t.style.color=s>300?C.bad:s>240?C.gold:C.mute;},500);
+
+/* ---------------------------------------------------------------- 1 title: drifting bell curves */
+(function(){
+  const svg=$("#titleBg");const curves=[];
+  for(let i=0;i<7;i++){const p=el("path",{fill:"none",stroke:[C.t2,C.D,C.t3,C.s][i%4],"stroke-width":2,opacity:.16},svg);curves.push({p,ph:i*0.9,w:50+i*28,x0:1050+i*45});}
+  function draw(t){curves.forEach(c=>{const w=c.w*(1+.35*Math.sin(t/2200+c.ph));const mu=c.x0+40*Math.sin(t/3100+c.ph);let d="";for(let x=600;x<=1600;x+=6){const y=760-330*(60/w)*Math.exp(-.5*((x-mu)/w)**2);d+=(x===600?"M":"L")+x+","+y.toFixed(1);}c.p.setAttribute("d",d);});requestAnimationFrame(draw);}
+  requestAnimationFrame(draw);
+  notes[0]=`<p><span class="time">0:00–0:15</span></p><p>Good morning. Phase 5: a robot maps three AprilTags on a board using <b>one</b> ToF range, <b>one</b> odometry figure and camera bearings — fused by a Kalman filter.</p><p>I will answer the four questions: the arena, prediction &amp; correction, how P changes, and what S, K, e and d² do.</p><p class="cm">The animations replay a simulated trial built from our real set-up: taped D = 1.90 m, the taped tag spacing and our calibrated noise. The last slide shows the five real trials.</p>`;
+})();
+
+/* ---------------------------------------------------------------- 2 arena */
+(function(){
+  const T=KF.truth, svg=$("#arena"), cap=$("#arenaCap");
+  const k=410, ox=80, oy=330; const X=x=>ox+x*k, Y=y=>oy-y*k;
+  const g={}; ["grid","board","robot","rays0","tof","drive","rays1","lab"].forEach(n=>g[n]=el("g",{},svg));
+  for(let x=0;x<=2.2;x+=0.25) el("line",{x1:X(x),y1:Y(.72),x2:X(x),y2:Y(-.7),stroke:"#151c2b"},g.grid);
+  for(let y=-.75;y<=.75;y+=.25) el("line",{x1:X(-.1),y1:Y(y),x2:X(2.15),y2:Y(y),stroke:"#151c2b"},g.grid);
+  // frame axes
+  el("line",{x1:X(0),y1:Y(0),x2:X(.35),y2:Y(0),stroke:C.ink,"stroke-width":2.5,"marker-end":"url(#ar)"},g.grid);
+  el("line",{x1:X(0),y1:Y(0),x2:X(0),y2:Y(.35),stroke:C.ink,"stroke-width":2.5,"marker-end":"url(#ar)"},g.grid);
+  const defs=el("defs",{},svg);const mk=el("marker",{id:"ar",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"},defs);el("path",{d:"M0,0L10,5L0,10z",fill:C.ink},mk);
+  el("text",{x:X(.37),y:Y(0)+6,fill:C.ink,"font-size":20,"font-style":"italic",text:"x"},g.grid);
+  el("text",{x:X(0)-8,y:Y(.38),fill:C.ink,"font-size":20,"font-style":"italic",text:"y"},g.grid);
+  el("text",{x:X(0)-30,y:Y(0)+50,fill:C.mute,"font-size":15,text:"(0, 0)"},g.grid);
+  // board + tags
+  el("line",{x1:X(T.D),y1:Y(.62),x2:X(T.D),y2:Y(-.5),stroke:"#3b4763","stroke-width":10,"stroke-linecap":"round"},g.board);
+  const tags=[[0,C.t1,"Tag 1"],[T.y2,C.t2,"Tag 2"],[T.y3,C.t3,"Tag 3"]];
+  tags.forEach(([y,c,n])=>{el("rect",{x:X(T.D)-9,y:Y(y)-30,width:18,height:60,fill:c,rx:3},g.board);el("text",{x:X(T.D)+22,y:Y(y)+7,fill:c,"font-size":19,"font-weight":600,text:n},g.board);});
+  el("text",{x:X(T.D)+22,y:Y(T.y2)+30,fill:C.mute,"font-size":15,text:"y₂ = +"+mm(T.y2)+" mm"},g.board);
+  el("text",{x:X(T.D)+22,y:Y(T.y3)+30,fill:C.mute,"font-size":15,text:"y₃ = −"+mm(-T.y3)+" mm"},g.board);
+  // robot
+  function robotAt(x,parent,op=1){const r=el("g",{transform:`translate(${X(x)},${Y(0)})`,opacity:op},parent);
+    el("rect",{x:-0.28*k,y:-0.12*k,width:0.32*k,height:0.24*k,rx:10,fill:"#1d2740",stroke:"#5b6b8c","stroke-width":2},r);
+    el("rect",{x:-6,y:-12,width:12,height:24,rx:3,fill:C.gold},r); return r;}
+  const R0=robotAt(0,g.robot);
+  // start rays
+  function rays(x0,parent){const out=[];tags.forEach(([y,c])=>{const L=el("line",{x1:X(x0),y1:Y(0),x2:X(T.D),y2:Y(y),stroke:c,"stroke-width":2.2,"stroke-dasharray":"1000","stroke-dashoffset":"1000",opacity:.9},parent);out.push(L);});return out;}
+  const r0=rays(0,g.rays0);
+  const a0=[];[[T.y2,C.t2,"β₂"],[T.y3,C.t3,"β₃"]].forEach(([y,c,n])=>{const th=Math.atan2(y,T.D),R=120;const p=el("path",{d:`M${X(0)+R},${Y(0)} A${R},${R} 0 0 ${y>0?0:1} ${X(0)+R*Math.cos(th)},${Y(0)-R*Math.sin(th)}`,fill:"none",stroke:c,"stroke-width":2,opacity:0},g.rays0);a0.push(p);const t=el("text",{x:X(0)+R+12,y:Y(0)-R*Math.sin(th/2)*1.1+6,fill:c,"font-size":20,"font-style":"italic",opacity:0,text:n},g.rays0);a0.push(t);});
+  // tof
+  const tof=el("g",{opacity:0},g.tof);
+  el("line",{x1:X(.095),y1:Y(-.03),x2:X(T.D),y2:Y(-.03),stroke:C.D,"stroke-width":2,"stroke-dasharray":"8 6"},tof);
+  el("text",{x:X(1.35),y:Y(-.03)+26,fill:C.D,"font-size":19,"text-anchor":"middle",text:"ToF range r (once)"},tof);
+  el("line",{x1:X(0),y1:Y(-.56),x2:X(T.D),y2:Y(-.56),stroke:C.D,"stroke-width":2,"marker-end":"url(#ar)","marker-start":"url(#ar)"},tof);
+  el("text",{x:X(T.D/2),y:Y(-.56)-10,fill:C.D,"font-size":22,"text-anchor":"middle","font-style":"italic",text:"D = r + dx  = 1.90 m (taped 1.900)"},tof);
+  // drive
+  const drv=el("g",{opacity:0},g.drive); const R1=robotAt(0,drv);
+  const trail=el("line",{x1:X(0),y1:Y(0),x2:X(0),y2:Y(0),stroke:C.s,"stroke-width":4},g.drive);
+  const sLab=el("text",{x:X(T.s/2),y:Y(0)-70,fill:C.s,"font-size":22,"text-anchor":"middle","font-style":"italic",opacity:0,text:"s = D/2 ≈ 0.95 m (odometry)"},g.drive);
+  const r1=rays(T.s,g.rays1);
+  const steps=[
+    ["<b>Board</b> of three tags, square to the path. <span class=cm>Tag 1 straight ahead, Tag 2 left (+y), Tag 3 right (−y).</span><br><br><b>Frame K1:</b> origin = camera at the start, +x through Tag 1."],
+    ["<b>At the start</b> the camera sees all three tags: bearings β₁, β₂, β₃.<br><br>We use <b>relative</b> bearings <span class=m>z = βᵢ − β₁</span> — robot yaw cancels."],
+    ["<b>ToF range once</b>, to the board. The sensor is dx ahead of the lens, so <span class=m>D = r + dx</span>.<br><br><span class=cm>Calibrated σ_r = 14 mm.</span>"],
+    ["<b>Straight drive</b> of half the distance on odometry, <span class=m>s</span>.<br><br><span class=cm>Calibrated σ_s = 9.5 mm.</span>"],
+    ["<b>At halfway</b> the bearings are wider: the same tags, a shorter depth <span class=m>D − s</span>. Two views → triangulation."],
+    ["<b>Unknowns:</b> <span class=cD>D</span>, <span class=cs>s</span>, <span class=c2>y₂</span>, <span class=c3>y₃</span>.<br><br><b>Goal:</b> the pairwise distances 1-2, 1-3, 2-3 — taped only <i>after</i> estimating."],
+  ];
+  function drawRays(rs,on){rs.forEach((L,i)=>{L.style.transition="stroke-dashoffset 1.1s ease "+(i*.15)+"s";L.setAttribute("stroke-dashoffset",on?0:1000);});}
+  enter[1]=(s,jump)=>{
+    cap.innerHTML=steps[s][0];
+    drawRays(r0,s>=1); a0.forEach(a=>{a.style.transition="opacity .6s .9s";a.setAttribute("opacity",s>=1&&s<4?1:0)});
+    tof.style.transition="opacity .6s";tof.setAttribute("opacity",s>=2?1:0);
+    drv.setAttribute("opacity",s>=3?1:0); R0.setAttribute("opacity",s>=3?.25:1); sLab.setAttribute("opacity",s>=3?1:0);
+    if(s===3&&!jump){tween(1600,u=>{R1.setAttribute("transform",`translate(${X(u*T.s)},${Y(0)})`);trail.setAttribute("x2",X(u*T.s));});}
+    else{R1.setAttribute("transform",`translate(${X(s>=3?T.s:0)},${Y(0)})`);trail.setAttribute("x2",X(s>=3?T.s:0));}
+    drawRays(r1,s>=4);
+    r0.forEach(L=>L.setAttribute("opacity",s>=4?.3:.9));
+  };
+  notes[1]=`<p><span class="time">0:15–1:00</span></p><p>The arena is a straight corridor. Three AprilTags are printed on <b>one flat board</b>, square to the path. Our frame: origin at the camera at the start, +x through Tag 1, +y to the left.</p><p>At the start the robot logs the bearings of all three tags, and the ToF sensor ranges the board once. The ToF sits ahead of the lens, so D equals r plus dx.</p><p>Then it drives straight about half way, 0.95 m, on odometry, and looks again. From two places the same tags subtend different angles — that is what fixes their positions.</p><p>We estimate four numbers: D, s, y2, y3.</p>`;
+})();
+
+/* ---------------------------------------------------------------- 3 state + loop */
+(function(){
+  const P0=KF.init.P0, svg=$("#P0");
+  const n=4,cw=110,ch=46,x0=120,y0=8;
+  for(let i=0;i<n;i++){el("text",{x:x0-14,y:y0+ch*i+ch/2+6,"text-anchor":"end",fill:SC[i],"font-size":18,"font-style":"italic",text:NAMES[i]},svg);
+    for(let j=0;j<n;j++){const v=P0[i][j];el("rect",{x:x0+cw*j,y:y0+ch*i,width:cw-4,height:ch-4,rx:6,fill:i===j?SC[i]:"#1a2235",opacity:i===j?.22:1},svg);
+      el("text",{x:x0+cw*j+cw/2-2,y:y0+ch*i+ch/2+5,"text-anchor":"middle",fill:i===j?C.ink:C.dim,"font-size":16,"font-family":"JetBrains Mono,Consolas,monospace",text:i===j?("σ="+mm(Math.sqrt(v))+" mm"):"0"},svg);}}
+  el("text",{x:x0,y:y0+ch*4+18,fill:C.mute,"font-size":15,text:"Diagonal: calibration (D, s) or a loose guess (y). Off-diagonal: 0."},svg);
+  // loop
+  const L=$("#loop"); const cx=380,cy=330,R=210;
+  el("circle",{cx,cy,r:R,fill:"none",stroke:C.line,"stroke-width":3},L);
+  const boxes=[
+    {a:-90,t:"PREDICT",c:C.t2,l1:"x̄ = x,  P̄ = P",l2:"tags do not move → Q = 0"},
+    {a:30,t:"MEASURE",c:C.gold,l1:"z = βᵢ − β₁",l2:"one relative bearing"},
+    {a:150,t:"CORRECT",c:C.s,l1:"x = x̄ + K e",l2:"P = P̄ − g gᵀ / S"},
+  ];
+  const gl=el("g",{opacity:0},L);
+  boxes.forEach(b=>{const x=cx+R*Math.cos(b.a*Math.PI/180),y=cy+R*Math.sin(b.a*Math.PI/180);
+    el("rect",{x:x-130,y:y-52,width:260,height:104,rx:14,fill:"#121826",stroke:b.c,"stroke-width":2},gl);
+    el("text",{x,y:y-20,"text-anchor":"middle",fill:b.c,"font-size":15,"letter-spacing":3,"font-weight":700,text:b.t},gl);
+    el("text",{x,y:y+10,"text-anchor":"middle",fill:C.ink,"font-size":21,"font-family":"var(--serif)","font-style":"italic",text:b.l1},gl);
+    el("text",{x,y:y+36,"text-anchor":"middle",fill:C.mute,"font-size":14,text:b.l2},gl);});
+  el("text",{x:cx,y:cy-6,"text-anchor":"middle",fill:C.mute,"font-size":15,"letter-spacing":2,text:"× 80 READINGS"},gl);
+  el("text",{x:cx,y:cy+20,"text-anchor":"middle",fill:C.dim,"font-size":14,text:"40 at start, 40 at halfway"},gl);
+  const dot=el("circle",{r:9,fill:C.gold},gl);
+  let a=-90;(function spin(){a+=0.6;const r=a*Math.PI/180;dot.setAttribute("cx",cx+R*Math.cos(r));dot.setAttribute("cy",cy+R*Math.sin(r));requestAnimationFrame(spin);})();
+  enter[2]=(s)=>{gl.style.transition="opacity .6s";gl.setAttribute("opacity",s>=3?1:0);};
+  notes[2]=`<p><span class="time">1:00–1:20</span></p><p>The state has four numbers. D and s start from the ToF and odometry, with their calibrated sigmas — 14 mm and 9.5 mm. The tag positions have no prior, so we give them a loose 300 mm.</p><p>P is diagonal at the start: nothing is correlated yet.</p><p>Then the loop: predict, measure one bearing, correct — eighty times.</p>`;
+})();
+
+/* ---------------------------------------------------------------- 4 predict / correct */
+(function(){
+  let K=0; const box=$("#eqs");
+  const lines=[
+    s=>`<span class=tag>K11</span><b>Predict</b>&nbsp; <i>x̄</i> = <i>x</i>,&nbsp; <i>P̄</i> = <i>P</i> <span class="num">Q = 0: the tags are fixed</span>`,
+    s=>`<span class=tag>K13-15</span><i>a</i> = ${s.where==="start"?"<i>D</i>":"<i>D − s</i>"},&nbsp; <i>h</i> = atan2(<i>y</i><sub>${s.tag}</sub>, <i>a</i>) <span class="num">a=${f1(s.a,3)} m, h=${f1(s.h,4)} rad</span>`,
+    s=>`<span class=tag>K16</span><b>Innovation</b>&nbsp; <i>e</i> = <i>z</i> − <i>h</i> <span class="num">z=${f1(s.z,4)} → e=${sgn(s.e*1000,2)} mrad</span>`,
+    s=>`<span class=tag>K17-19</span><i>g</i> = <i>P̄H</i><sup>T</sup>,&nbsp; <i>S</i> = <i>Hg</i> + <i>R</i> <span class="num">S=${sci(s.S)}  (R=${sci(KF.noise.R)})</span>`,
+    s=>`<span class=tag>K20</span><b>Gate</b>&nbsp; <i>d</i>² = <i>e</i>²/<i>S</i> &lt; 3.84 <span class="num" style="color:${s.acc?C.s:C.bad}">d²=${f1(s.d2,2)} → ${s.acc?"accept":"REJECT"}</span>`,
+    s=>`<span class=tag>K21</span><b>Gain</b>&nbsp; <i>K</i> = <i>g</i> / <i>S</i> <span class="num">[${s.K.map(v=>f1(v,3)).join(", ")}]</span>`,
+    s=>`<span class=tag>K22</span><b>Correct</b>&nbsp; <i>x</i> = <i>x̄</i> + <i>K e</i> <span class="num">y${s.tag}: ${mm(s.xb[s.tag])} → ${mm(s.x[s.tag])} mm</span>`,
+    s=>`<span class=tag>K23</span><i>P</i> = <i>P̄</i> − <i>g g</i><sup>T</sup>/<i>S</i> <span class="num">σ_y${s.tag}: ${mm(sig(s.Pb,s.tag))} → ${mm(sig(s.P,s.tag))} mm</span>`,
+  ];
+  function render(stp){
+    const s=ST[K];
+    box.innerHTML=lines.map((f,i)=>`<div class="eq ${i<stp?"show":""} ${i===stp-1?"cur":""}">${f(s)}</div>`).join("")
+      +`<div class="eq show" style="opacity:${stp>=8?1:0};font-family:Inter,system-ui;font-size:19px;color:#c9d3e3;margin-top:12px;border-left-color:transparent">`
+      +(K===0?"First reading: P̄ is huge, so <b>K ≈ 2 m/rad</b> — trust the camera almost fully. σ collapses from 300 mm to a few mm."
+        :K===40?"First halfway reading: the depth is now <i>D − s</i>, so K is non-zero for <b class=cD>D</b> and <b class=cs>s</b> too — the camera corrects the ToF and the odometry."
+        :"Last reading: P̄ is already small, <b>K is tiny</b> — one more frame barely moves the estimate.")+"</div>";
+    $("#pcWhat").innerHTML=`Tag ${s.tag} · ${s.where} · reading ${K+1} of 80`;
+    $$(".pcBtn").forEach(b=>b.classList.toggle("sel",+b.dataset.k===K));
+    gauss(stp);
+  }
+  // gaussian panel: prior (P̄), measurement-implied, posterior (P) for y_tag
+  const G=$("#gauss");
+  function gauss(stp){
+    clear(G); const s=ST[K], i=s.tag;
+    const mu0=s.xb[i], s0=sig(s.Pb,i), mu1=s.x[i], s1=sig(s.P,i);
+    const ym=s.a*Math.tan(s.z), sm=s.a*KF.noise.sigma_rel/Math.cos(s.z)**2;
+    const sMax=Math.max(s0,sm), lo=Math.min(mu0,ym)-3.2*sMax, hi=Math.max(mu0,ym)+3.2*sMax;
+    const W=610,H=470,pl=20,pr=20,pt=30,pb=60; const X=v=>pl+(v-lo)/(hi-lo)*(W-pl-pr);
+    const peak=Math.min(s0,sm,s1); const Yp=(p)=>H-pb-(p)*(H-pt-pb);
+    el("line",{x1:pl,y1:H-pb,x2:W-pr,y2:H-pb,stroke:C.line},G);
+    for(let t=0;t<=4;t++){const v=lo+t*(hi-lo)/4;el("text",{x:X(v),y:H-pb+24,"text-anchor":"middle",fill:C.dim,"font-size":13,text:mm(v)},G);}
+    el("text",{x:W/2,y:H-10,"text-anchor":"middle",fill:C.mute,"font-size":14,text:`y${i} (mm)`},G);
+    const col=i===2?C.t2:C.t3;
+    function curve(mu,sd,c,dash,lab,show){ if(!show)return; let d="";const n=240;for(let j=0;j<=n;j++){const v=lo+(hi-lo)*j/n;const p=Math.exp(-.5*((v-mu)/sd)**2)*Math.min(1,peak/sd*1.0)*(sd===s1?1:1);d+=(j?"L":"M")+X(v).toFixed(1)+","+Yp(Math.min(1,Math.exp(-.5*((v-mu)/sd)**2)*(Math.max(.06,peak/sd)))).toFixed(1);}
+      const p=el("path",{d,fill:"none",stroke:c,"stroke-width":3,"stroke-dasharray":dash||"",opacity:.95},G);
+      const L=p.getTotalLength?p.getTotalLength():2000;p.style.strokeDasharray=dash||L;p.style.strokeDashoffset=dash?0:L;p.getBoundingClientRect();p.style.transition="stroke-dashoffset 1s ease";p.style.strokeDashoffset=0;
+      const lx=sd>=sMax*0.99&&sd===s0?X(mu-1.6*sd):X(mu);el("text",{x:Math.max(80,Math.min(W-80,lx)),y:Yp(Math.max(.06,peak/sd))-10,"text-anchor":"middle",fill:c,"font-size":14,text:lab},G);}
+    curve(mu0,s0,"#7c8aa5","8 6",`prior P̄: σ=${mm(s0)} mm`,stp>=1);
+    curve(ym,sm,C.gold,"3 5",`camera: σ≈${mm(sm)} mm`,stp>=3);
+    curve(mu1,s1,col,null,`posterior P: σ=${mm(s1)} mm`,stp>=7);
+    $("#gTitle").innerHTML=`Tag ${i} position y${i}: prior · camera · posterior <span class="cm" style="text-transform:none;letter-spacing:0">(heights ∝ 1/σ, capped)</span>`;
+  }
+  $$(".pcBtn").forEach(b=>b.onclick=()=>{K=+b.dataset.k;render(step);});
+  enter[3]=(s)=>render(s);
+  notes[3]=`<p><span class="time">1:20–2:35</span></p><p><b>Predict:</b> the tags are bolted to a board — nothing moves between frames. So the prediction is x-bar equals x, P-bar equals P. There is no Q. That is honest: we only add uncertainty when something can change.</p><p><b>Correct:</b> for one tag we compute the depth a — D at the start, D minus s at halfway — and the predicted bearing h. The innovation e is what the camera says minus what we expected.</p><p>S is how big that innovation should be: our own uncertainty projected onto the bearing, plus the camera noise R. d² = e²/S is the gate: above 3.84 the frame is rejected.</p><p>The gain K = g/S. Then x moves by K·e and P shrinks by g gᵀ/S — one division by a scalar, no matrix inverse.</p><p><i>Click #1:</i> prior is 300 mm wide, the camera is a few mm — the posterior jumps to the camera. <i>#41:</i> first halfway frame — K now touches D and s. <i>#80:</i> K is tiny.</p>`;
+})();
+
+/* ---------------------------------------------------------------- shared slider */
+const sliders={};
+function slider(id,draw,max=80){const r=$("#"+id);sliders[id]={r,draw,timer:null};r.oninput=()=>draw(+r.value);}
+$$(".play").forEach(b=>b.onclick=()=>{const s=sliders[b.dataset.slider];if(s.timer){clearInterval(s.timer);s.timer=null;b.textContent="▶ Play";return;}
+  if(+s.r.value>=+s.r.max)s.r.value=s.r.min;b.textContent="❚❚ Pause";
+  s.timer=setInterval(()=>{let v=+s.r.value+1;if(v>+s.r.max){clearInterval(s.timer);s.timer=null;b.textContent="▶ Play";return;}s.r.value=v;s.draw(v);},170);});
+function Pat(k){return k===0?KF.init.P0:ST[k-1].P;} function xat(k){return k===0?KF.init.x0:ST[k-1].x;}
+function klabel(k){if(k===0)return"after init (K10)";const s=ST[k-1];return`reading ${k} · Tag ${s.tag} · ${s.where}${s.acc?"":" · rejected"}`;}
+
+/* line chart helper */
+function chart(svg,o){
+  clear(svg);const W=+svg.getAttribute("width"),H=+svg.getAttribute("height");const pl=o.pl||64,pr=16,pt=34,pb=34;
+  const X=k=>pl+(k-o.x0)/(o.x1-o.x0)*(W-pl-pr);
+  const Y=o.log?(v=>pt+(Math.log10(o.y1)-Math.log10(Math.max(v,o.y0)))/(Math.log10(o.y1)-Math.log10(o.y0))*(H-pt-pb)):(v=>pt+(o.y1-v)/(o.y1-o.y0)*(H-pt-pb));
+  el("text",{x:pl-54,y:20,fill:C.ink,"font-size":17,"font-weight":600,text:o.title||""},svg);
+  if(o.sub)el("text",{x:W-pr,y:20,"text-anchor":"end",fill:C.mute,"font-size":14,text:o.sub},svg);
+  (o.yt||[]).forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:"#1a2235"},svg);el("text",{x:pl-8,y:Y(v)+4,"text-anchor":"end",fill:C.dim,"font-size":12,text:o.yf?o.yf(v):v},svg);});
+  // start | halfway split
+  el("line",{x1:X(40.5),x2:X(40.5),y1:pt,y2:H-pb,stroke:"#2b3650","stroke-dasharray":"4 4"},svg);
+  el("text",{x:X(20.5),y:H-10,"text-anchor":"middle",fill:C.dim,"font-size":13,text:"start readings"},svg);
+  el("text",{x:X(60.5),y:H-10,"text-anchor":"middle",fill:C.dim,"font-size":13,text:"halfway readings"},svg);
+  return {X,Y,W,H,pl,pr,pt,pb};
+}
+function poly(svg,pts,attrs){return el("polyline",Object.assign({points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none"},attrs),svg);}
+
+/* ---------------------------------------------------------------- 5 P */
+(function(){
+  const heat=$("#heat"), sg=$("#sig"), ell=$("#ell"), call=$("#Pcall");
+  // static sigma chart
+  const ch=chart(sg,{x0:0,x1:80,y0:1,y1:400,log:true,yt:[1,3,10,30,100,300],title:"",pl:50});
+  const lines=[0,1,2,3].map(i=>poly(sg,[...Array(81).keys()].map(k=>[ch.X(k),ch.Y(1000*sig(Pat(k),i))]),{stroke:SC[i],"stroke-width":2.6}));
+  [0,1,2,3].forEach(i=>el("text",{x:ch.X(80)-4,y:ch.Y(1000*sig(Pat(80),i))+(i===3?16:i===2?-6:-8),"text-anchor":"end",fill:SC[i],"font-size":15,"font-style":"italic",text:"σ"+NAMES[i]},sg));
+  const cur=el("line",{y1:ch.pt,y2:ch.H-ch.pb,stroke:C.gold,"stroke-width":1.5},sg);
+  const dots=[0,1,2,3].map(i=>el("circle",{r:5,fill:SC[i]},sg));
+  // heat map cells
+  const cw=96,x0=60,y0=40,cells=[];
+  for(let i=0;i<4;i++){el("text",{x:x0-12,y:y0+cw*i+cw/2+6,"text-anchor":"end",fill:SC[i],"font-size":20,"font-style":"italic",text:NAMES[i]},heat);
+    el("text",{x:x0+cw*i+cw/2,y:y0-12,"text-anchor":"middle",fill:SC[i],"font-size":20,"font-style":"italic",text:NAMES[i]},heat);
+    for(let j=0;j<4;j++){const r=el("rect",{x:x0+cw*j+2,y:y0+cw*i+2,width:cw-4,height:cw-4,rx:8},heat);const t=el("text",{x:x0+cw*j+cw/2,y:y0+cw*i+cw/2+6,"text-anchor":"middle","font-size":16,"font-family":"JetBrains Mono,Consolas,monospace",fill:C.ink},heat);cells.push({i,j,r,t});}}
+  el("text",{x:x0,y:y0+cw*4+22,fill:C.dim,"font-size":13,text:"diag: σ in mm (bright = uncertain) · off-diag: correlation ρ"},heat);
+  function rho2col(r){const a=Math.min(1,Math.abs(r));return r>=0?`rgba(56,189,248,${.1+.8*a})`:`rgba(251,146,60,${.1+.8*a})`;}
+  // ellipse view: one zoom box per tag, centred on the truth, +-60 mm in y, +-110 mm in depth
+  const T=KF.truth; const EW=390, BH=128, gap=8, pxmm=BH/120;
+  const order=[[2,T.y2,C.t2,"Tag 2"],[1,0,C.t1,"Tag 1"],[3,T.y3,C.t3,"Tag 3"]];
+  const E=order.map(([t,ty,c,n],r)=>{const oy=r*(BH+gap);const cx=EW/2, cy=oy+BH/2;
+    const id="ec"+t;const cp=el("clipPath",{id},el("defs",{},ell));el("rect",{x:0,y:oy,width:EW,height:BH,rx:8},cp);
+    el("rect",{x:0,y:oy,width:EW,height:BH,rx:8,fill:"#0d1320",stroke:"#1f2940"},ell);
+    for(let v=-100;v<=100;v+=20)el("line",{x1:cx+v*pxmm,x2:cx+v*pxmm,y1:oy,y2:oy+BH,stroke:"#151c2b"},ell);
+    for(let v=-60;v<=60;v+=20)el("line",{x1:0,x2:EW,y1:cy-v*pxmm,y2:cy-v*pxmm,stroke:"#151c2b"},ell);
+    el("path",{d:`M${cx-8},${cy}h16M${cx},${cy-8}v16`,stroke:"#ffffffaa","stroke-width":1.5},ell);
+    const g=el("g",{"clip-path":`url(#${id})`},ell);
+    const p=el("path",{fill:c,"fill-opacity":.2,stroke:c,"stroke-width":2},g);const d=el("circle",{r:3.5,fill:c},g);
+    el("text",{x:10,y:oy+20,fill:c,"font-size":14,"font-weight":600,text:n},ell);
+    const lab=el("text",{x:EW-10,y:oy+20,"text-anchor":"end",fill:C.mute,"font-size":13,"font-family":"JetBrains Mono,Consolas,monospace"},ell);
+    return {t,ty,cx,cy,p,d,lab};});
+  el("text",{x:4,y:3*(BH+gap)+12,fill:C.dim,"font-size":12,text:"grid 20 mm · + truth · → depth D, ↑ along board y"},ell);
+  function ellPath(o,mx,my,P){const a=P[0][0],b=P[0][1],d=P[1][1];const tr=(a+d)/2,dt=Math.sqrt(((a-d)/2)**2+b*b);const l1=tr+dt,l2=Math.max(tr-dt,0);const th=Math.atan2(l1-a,b||1e-15);
+    const r1=Math.sqrt(5.991*l1)*1000*pxmm,r2=Math.sqrt(5.991*l2)*1000*pxmm;const X0=o.cx+(mx-T.D)*1000*pxmm,Y0=o.cy-(my-o.ty)*1000*pxmm;
+    let s_="";for(let j=0;j<=72;j++){const u=j/72*2*Math.PI;const px=r1*Math.cos(u),py=r2*Math.sin(u);s_+=(j?"L":"M")+(X0+px*Math.cos(th)-py*Math.sin(th)).toFixed(1)+","+(Y0-(px*Math.sin(th)+py*Math.cos(th))).toFixed(1);}
+    return [s_,X0,Y0];}
+  const msgs=k=>{
+    if(k===0)return`<b>Start (K10):</b> P is diagonal. <span class=cD>σ_D = 14 mm</span> (ToF), <span class=cs>σ_s = 9.5 mm</span> (odometry), <span class=c2>σ_y</span> = <span class=c3>300 mm</span> (no idea). The ellipses fill the board.`;
+    if(k<=2)return`<b>First bearing of each tag:</b> σ_y falls from 300 mm to ~5 mm in one step — K ≈ 2 m/rad, the camera is far better than our guess. <b>P only ever shrinks:</b> P = P̄ − g gᵀ/S, and g gᵀ/S ≥ 0.`;
+    if(k<=40)return`<b>Start frames:</b> σ_y keeps shrinking ~1/√n. But <span class=cD>σ_D</span> and <span class=cs>σ_s</span> stay flat: from one place the camera sees only y/D — it cannot tell depth. Correlation <b>D–y</b> builds up (y = D·tan z).`;
+    if(k<=44)return`<b>First halfway frame:</b> now h depends on <i>D − s</i>. The <b>second view</b> makes depth observable: <span class=cD>σ_D</span> and <span class=cs>σ_s</span> drop at once — the camera corrects the ToF and the odometry. D and s become correlated.`;
+    return`<b>Halfway frames:</b> diminishing returns — every frame adds less. Final: <span class=c2>σ_y₂ = ${mm(sig(Pat(80),2))}</span>, <span class=c3>σ_y₃ = ${mm(sig(Pat(80),3))}</span>, <span class=cD>σ_D = ${mm(sig(Pat(80),0))}</span>, <span class=cs>σ_s = ${mm(sig(Pat(80),1))}</span> mm. The ellipses (K29) are thin: we know <i>y</i> far better than depth.`;
+  };
+  function draw(k){
+    const P=Pat(k), x=xat(k);
+    cells.forEach(c=>{const v=P[c.i][c.j];if(c.i===c.j){const sd=1000*Math.sqrt(v);const a=Math.min(1,Math.log10(sd)/Math.log10(300));c.r.setAttribute("fill",SC[c.i]);c.r.setAttribute("fill-opacity",(.12+.75*Math.max(0,a)).toFixed(2));c.t.textContent=sd.toFixed(sd<10?2:1);}
+      else{const r=v/Math.sqrt(P[c.i][c.i]*P[c.j][c.j]);c.r.setAttribute("fill",rho2col(r));c.r.setAttribute("fill-opacity",1);c.t.textContent=(Math.abs(r)<.005?"0":r.toFixed(2));}});
+    cur.setAttribute("x1",ch.X(k));cur.setAttribute("x2",ch.X(k));dots.forEach((d,i)=>{d.setAttribute("cx",ch.X(k));d.setAttribute("cy",ch.Y(1000*sig(P,i)));});
+    E.forEach(o=>{const idx=o.t===1?null:(o.t===2?2:3);const my=idx===null?0:x[idx];const B=idx===null?[[P[0][0],0],[0,1e-14]]:[[P[0][0],P[0][idx]],[P[idx][0],P[idx][idx]]];
+      const [d_,X0,Y0]=ellPath(o,x[0],my,B);o.p.setAttribute("d",d_);o.d.setAttribute("cx",X0);o.d.setAttribute("cy",Y0);
+      o.lab.textContent=idx===null?`σD ${mm(Math.sqrt(P[0][0]))} mm`:`σD ${mm(Math.sqrt(P[0][0]))} · σy ${mm(Math.sqrt(P[idx][idx]))} mm`;});
+    $("#kPlab").textContent=klabel(k); call.innerHTML=msgs(k);
+  }
+  slider("kP",draw); enter[4]=()=>draw(+$("#kP").value);
+  notes[4]=`<p><span class="time">2:35–3:40</span></p><p>Drag through the 80 readings. Left: P itself — sigma on the diagonal, correlation off it. Middle: the four sigmas on a log scale. Right: the 95 % ellipses of the tags.</p><p><b>One:</b> the first bearing of each tag collapses σ_y from 300 mm to about 5 mm.</p><p><b>Two:</b> during the start frames σ_D and σ_s do not move — from one place a bearing cannot tell how deep the board is. Instead D and y become correlated.</p><p><b>Three:</b> the first halfway frame — the second viewpoint — and σ_D and σ_s drop. Triangulation.</p><p><b>Four:</b> after that, diminishing returns. And P never grows: the correction only subtracts.</p>`;
+})();
+
+/* ---------------------------------------------------------------- 6 S K e d2 */
+(function(){
+  const N=80, ks=[...Array(N).keys()].map(k=>k+1);
+  const e=ST.map(s=>1000*s.e), Sq=ST.map(s=>1000*Math.sqrt(s.S));
+  // e chart with ±2√S band (clipped)
+  const eC=$("#vE"),sC=$("#vS"),kC=$("#vK"),dC=$("#vD");
+  const c1=chart(eC,{x0:1,x1:80,y0:-12,y1:12,yt:[-10,-5,0,5,10],title:"Innovation e (mrad) with ±2√S",sub:"e = z − h  should look like white noise"});
+  const band=ks.map(k=>[c1.X(k),c1.Y(Math.min(12,2*Sq[k-1]))]).concat(ks.slice().reverse().map(k=>[c1.X(k),c1.Y(Math.max(-12,-2*Sq[k-1]))]));
+  el("polygon",{points:band.map(p=>p.join(",")).join(" "),fill:C.gold,"fill-opacity":.08,stroke:"none"},eC);
+  const eDots=ks.map(k=>{const s=ST[k-1];const y=Math.max(-12,Math.min(12,e[k-1]));return el("circle",{cx:c1.X(k),cy:c1.Y(y),r:4,fill:s.acc?(s.tag===2?C.t2:C.t3):C.bad,stroke:s.acc?"none":C.bad,"stroke-width":2},eC);});
+  const c2=chart(sC,{x0:1,x1:80,y0:1,y1:200,log:true,yt:[1,2,5,20,50,150],title:"Innovation std √S (mrad)",sub:"S = H P̄ Hᵀ + R  →  floor √R",pl:64});
+  el("line",{x1:c2.X(1),x2:c2.X(80),y1:c2.Y(1000*KF.noise.sigma_rel),y2:c2.Y(1000*KF.noise.sigma_rel),stroke:C.gold,"stroke-dasharray":"6 5"},sC);
+  el("text",{x:c2.X(78),y:c2.Y(1000*KF.noise.sigma_rel)-8,"text-anchor":"end",fill:C.gold,"font-size":13,text:"√R = σ_rel = "+f1(1000*KF.noise.sigma_rel,2)+" mrad (camera)"},sC);
+  ks.forEach(k=>el("circle",{cx:c2.X(k),cy:c2.Y(Sq[k-1]),r:3.5,fill:ST[k-1].tag===2?C.t2:C.t3},sC));
+  const c3=chart(kC,{x0:1,x1:80,y0:-1.5,y1:2.1,yt:[-1,0,1,2],title:"Kalman gain K  (m per rad)",sub:"how far one radian of e moves each state"});
+  [0,1,2,3].forEach(i=>ks.forEach(k=>{const v=ST[k-1].K[i];if(Math.abs(v)>1e-4)el("circle",{cx:c3.X(k),cy:c3.Y(v),r:3.2,fill:SC[i],opacity:.9},kC);}));
+  [0,1,2,3].forEach(i=>el("text",{x:c3.X(2)+12+i*52,y:c3.pt+12,"text-anchor":"start",fill:SC[i],"font-size":14,"font-style":"italic",text:"K_"+NAMES[i]},kC));
+  const c4=chart(dC,{x0:1,x1:80,y0:0,y1:8,yt:[0,2,3.84,6,8],yf:v=>v===3.84?"3.84":v,title:"Gate  d² = e²/S",sub:`mean over accepted ≈ 1 · rejected: ${ST.filter(s=>!s.acc).length} / 80`});
+  el("line",{x1:c4.X(1),x2:c4.X(80),y1:c4.Y(3.84),y2:c4.Y(3.84),stroke:C.bad,"stroke-dasharray":"6 5"},dC);
+  el("text",{x:c4.X(79),y:c4.Y(3.84)-8,"text-anchor":"end",fill:C.bad,"font-size":13,text:"χ²₁ 95 % = 3.84 → reject above"},dC);
+  ks.forEach(k=>{const s=ST[k-1];el("rect",{x:c4.X(k)-2.5,y:c4.Y(Math.min(8,s.d2)),width:5,height:Math.max(1,c4.Y(0)-c4.Y(Math.min(8,s.d2))),fill:s.acc?(s.tag===2?C.t2:C.t3):C.bad,rx:1},dC);});
+  const curs=[[eC,c1],[sC,c2],[kC,c3],[dC,c4]].map(([s,c])=>el("line",{y1:c.pt,y2:c.H-c.pb,stroke:C.gold,"stroke-width":1.5},s));
+  const vals=[[eC,c1],[sC,c2],[kC,c3],[dC,c4]].map(([s,c])=>el("text",{x:c.W-16,y:c.pt+14,"text-anchor":"end",fill:C.gold,"font-size":15,"font-family":"JetBrains Mono,Consolas,monospace"},s));
+  function draw(k){const s=ST[k-1];[c1,c2,c3,c4].forEach((c,j)=>{curs[j].setAttribute("x1",c.X(k));curs[j].setAttribute("x2",c.X(k));});
+    vals[0].textContent=`e = ${sgn(1000*s.e,2)} mrad`;vals[1].textContent=`√S = ${f1(1000*Math.sqrt(s.S),2)} mrad`;
+    vals[2].textContent=`K = [${s.K.map(v=>f1(v,2)).join(", ")}]`;vals[3].textContent=`d² = ${f1(s.d2,2)} ${s.acc?"✓":"✗ rejected"}`;
+    eDots.forEach((d,j)=>d.setAttribute("opacity",j<k?1:.15)); $("#kVlab").textContent=klabel(k);}
+  slider("kV",draw); enter[5]=()=>draw(+$("#kV").value);
+  notes[5]=`<p><span class="time">3:40–4:35</span></p><p><b>S</b>, the predicted size of the innovation, starts huge — we don't know where the tags are — and falls to its floor √R, the camera's own noise, 2.3 mrad. Small jump at halfway: a new depth.</p><p><b>K</b> follows: about 2 m/rad at the first frame of each tag, then decays toward zero. At halfway K_D and K_s wake up with opposite signs — a bearing sees D − s.</p><p><b>e</b> stays inside ±2√S, centred on zero: white noise, so the model fits.</p><p><b>d²</b> averages about one, as it should. ${ST.filter(s=>!s.acc).length} of 80 frames crossed 3.84 and were rejected — at a 95 % gate about four good frames per eighty are expected to fail.</p>`;
+})();
+
+/* ---------------------------------------------------------------- 7 project */
+(function(){
+  const tp=KF.tape, R=KF.real;
+  let h=`<tr><th>Trial</th><th>D (m)</th><th>1-2 (mm)</th><th>1-3 (mm)</th><th>2-3 (mm)</th></tr>`;
+  R.forEach(r=>{h+=`<tr><td>${r.trial.replace("trial_","#")}</td><td>${f1(r.D,3)}</td><td>${mm(r.d12)} <span class=cm>±${mm(r.s12)}</span></td><td>${mm(r.d13)} <span class=cm>±${mm(r.s13)}</span></td><td>${mm(r.d23)} <span class=cm>±${mm(r.s23)}</span></td></tr>`;});
+  h+=`<tr><td class=cg>Tape</td><td class=cg>1.900</td><td class=cg>${mm(tp.d12)}</td><td class=cg>${mm(tp.d13)}</td><td class=cg>${mm(tp.d23)}</td></tr>`;
+  const mae=k=>R.reduce((a,r)=>a+Math.abs(r[k]-tp[k]),0)/R.length;
+  h+=`<tr><td>MAE</td><td></td><td>${mm(mae("d12"))}</td><td>${mm(mae("d13"))}</td><td>${mm(mae("d23"))}</td></tr>`;
+  $("#realT").innerHTML=h;
+  const F=KF.final.d,tr=KF.truth;
+  $("#simSum").innerHTML=`Truth from the tape, noise from calibration.<br>1-2: <b>${mm(F.d12[0])}</b> ± ${mm(F.d12[1])} mm · 1-3: <b>${mm(F.d13[0])}</b> ± ${mm(F.d13[1])} · 2-3: <b>${mm(F.d23[0])}</b> ± ${mm(F.d23[1])}<br><span class=cm>Shown run = median error of ${KF.mc.n} simulated trials.</span>`;
+  const svg=$("#errC");const pairs=[["d12","s12","Tags 1–2",C.t2],["d13","s13","Tags 1–3",C.t3],["d23","s23","Tags 2–3",C.D]];
+  const pw=280,y0=-22,y1=14,pt=30,pb=22,H=210;const Y=v=>pt+(y1-v)/(y1-y0)*(H-pt-pb);
+  pairs.forEach(([d,sd,n,c],j)=>{const ox=j*pw+40;
+    el("text",{x:ox,y:18,fill:c,"font-size":16,"font-weight":600,text:n+"  ·  est − tape (mm), ±2σ"},svg);
+    [-20,-10,0,10].forEach(v=>{el("line",{x1:ox,x2:ox+pw-40,y1:Y(v),y2:Y(v),stroke:v===0?"#3a4660":"#1a2235"},svg);if(j===0)el("text",{x:ox-8,y:Y(v)+4,"text-anchor":"end",fill:C.dim,"font-size":12,text:v},svg);});
+    R.forEach((r,i)=>{const x=ox+20+i*(pw-80)/4,er=1000*(r[d]-tp[d]),s2=2000*r[sd];
+      el("line",{x1:x,x2:x,y1:Y(er+s2),y2:Y(er-s2),stroke:c,"stroke-width":2},svg);el("circle",{cx:x,cy:Y(er),r:5,fill:c},svg);});
+    const m=1000*R.reduce((a,r)=>a+r[d]-tp[d],0)/R.length;el("line",{x1:ox,x2:ox+pw-40,y1:Y(m),y2:Y(m),stroke:c,"stroke-dasharray":"5 4",opacity:.7},svg);
+    el("text",{x:ox+2,y:Y(m)-6,"text-anchor":"start",fill:c,"font-size":12,text:"mean "+sgn(m)},svg);});
+  enter[6]=()=>{};
+  notes[6]=`<p><span class="time">4:35–5:00</span></p><p>The same code ran on the five real trials. The table shows the estimated distances with their 1-σ against the tape, which was measured only after the estimates were locked.</p><p>To close: the filter never moves the tags; it moves its belief. P can only shrink, K decides how much each bearing is worth, and the gate keeps bad frames out. Thank you.</p>`;
+})();
+
+fit(); show(0,0); setTimeout(()=>$("#help").style.opacity=0,8000);
+</script>
+</body>
+</html>
