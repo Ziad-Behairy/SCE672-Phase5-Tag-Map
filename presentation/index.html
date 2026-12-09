@@ -16,7 +16,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);
   font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
-#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:radial-gradient(1200px 700px at 80% 0%,#13213a 0%,var(--bg) 60%);overflow:hidden;transform-origin:center}
+#stage{position:fixed;left:0;top:0;width:1600px;height:900px;background:radial-gradient(1200px 700px at 80% 0%,#13213a 0%,var(--bg) 60%);overflow:hidden;transform-origin:0 0}
 .slide{position:absolute;inset:0;padding:58px 80px;visibility:hidden}
 .slide.on{visibility:visible}
 .tag{display:inline-block;font-size:16px;font-weight:700;color:#fff;background:var(--acc);border-radius:7px;padding:4px 11px;margin-right:12px;vertical-align:middle}
@@ -46,6 +46,12 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
 @media (prefers-reduced-motion:reduce){.slide.on .a{animation-duration:.01s}}
 #notes{position:fixed;right:0;top:0;bottom:0;width:440px;background:#060a12f2;border-left:1px solid var(--line);color:#dbe4f2;padding:26px;font-size:18px;line-height:1.55;transform:translateX(100%);transition:transform .3s;z-index:9;overflow:auto}
 #notes.on{transform:none}#notes h4{font-size:13px;letter-spacing:2px;color:var(--mute);margin-bottom:12px}
+#start{position:fixed;inset:0;z-index:20;background:#05080f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;cursor:pointer;color:var(--ink);text-align:center}
+#start.off{display:none}
+#start .go{font-size:30px;font-weight:800;background:var(--acc);color:#fff;border:0;border-radius:16px;padding:22px 44px;cursor:pointer}
+#start .sub{font-size:17px;color:var(--mute)}
+#start .alt{font-size:15px;color:var(--dim);text-decoration:underline;background:none;border:0;cursor:pointer}
+#fsb{width:auto!important;padding:0 10px}
 #nav{position:fixed;right:16px;bottom:12px;z-index:8;display:flex;gap:6px}
 #nav button{background:#111a2bcc;border:1px solid var(--line);color:var(--mute);border-radius:8px;width:38px;height:32px;font-size:16px;cursor:pointer}
 #prog{position:absolute;left:0;bottom:0;height:4px;background:var(--acc);transition:width .5s}
@@ -77,8 +83,8 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
   <div class="a"><span class="tag">Q4</span><span class="kick">The arena</span></div>
   <h2 class="a" style="--d:.15s">What is the arena?</h2>
   <div class="box a" style="--d:.3s;left:80px;top:176px;width:368px">
-    <img src="media/setup.jpg" style="width:368px;height:620px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block">
-    <div style="font-size:15px;color:var(--mute);margin-top:8px">The real arena, photographed from behind the robot</div>
+    <img src="media/setup.jpg" style="width:368px;height:600px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block">
+    <div style="font-size:15px;color:var(--mute);margin-top:8px">The real arena, seen from behind the robot</div>
   </div>
   <div class="box panel a" style="--d:.9s;left:476px;top:176px;width:640px;height:360px;overflow:hidden;padding:0">
     <video id="arenaVid" style="width:640px;height:360px;object-fit:cover;display:block" muted loop playsinline><source src="media/arena.webm" type="video/webm"><source src="media/arena.mp4" type="video/mp4"></video>
@@ -173,7 +179,11 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
 
 <div id="prog"></div>
 </div>
-<div id="nav"><button id="bp" aria-label="Previous slide">‹</button><button id="bn" aria-label="Next slide">›</button></div>
+<div id="nav"><button id="fsb" aria-label="Full screen" title="Full screen (F)">⛶</button><button id="bp" aria-label="Previous slide">‹</button><button id="bn" aria-label="Next slide">›</button></div>
+<div id="start"><div style="font-size:16px;color:var(--acc);font-weight:700;letter-spacing:.1em">SCE-672 · PROJECT PHASE 5</div>
+<button class="go" id="goFS">▶ Start presentation in full screen</button>
+<div class="sub">Click anywhere or press any key. Arrows move between slides.</div>
+<button class="alt" id="goWin">start in this window instead</button></div>
 <div id="notes"><h4>SPEAKER NOTES · <span id="nT"></span></h4><div id="nB"></div></div>
 
 <script src="data.js"></script>
@@ -194,8 +204,17 @@ const enter=[], notes=[];
 
 /* ------------------------------------------------ deck */
 const slides=$$(".slide");let cur=0;
-function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);$("#stage").style.transform=`translate(-50%,-50%) scale(${s})`;}
-addEventListener("resize",fit);
+/* Scale the 1600x900 stage to the real screen and centre it in pixels, so it is never cut off or pushed sideways. */
+function fit(){const vv=window.visualViewport;const w=document.documentElement.clientWidth||innerWidth,h=document.documentElement.clientHeight||innerHeight;
+  const W=vv?Math.min(w,vv.width):w,H=vv?Math.min(h,vv.height):h;const s=Math.min(W/1600,H/900);
+  const x=Math.round((W-1600*s)/2),y=Math.round((H-900*s)/2);$("#stage").style.transform=`translate(${x}px,${y}px) scale(${s})`;}
+function refit(){fit();[60,200,500,1000].forEach(t=>setTimeout(fit,t));}
+addEventListener("resize",refit);addEventListener("orientationchange",refit);
+document.addEventListener("fullscreenchange",refit);document.addEventListener("webkitfullscreenchange",refit);
+if(window.visualViewport)visualViewport.addEventListener("resize",refit);
+function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function goFull(){const d=document.documentElement;const r=d.requestFullscreen||d.webkitRequestFullscreen;if(r){try{const p=r.call(d,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>{});}catch(e){}}refit();}
+function toggleFS(){if(isFS()){const x=document.exitFullscreen||document.webkitExitFullscreen;if(x)x.call(document);refit();}else goFull();}
 function show(i){stopAll();$$("video").forEach(v=>{v.pause();});
   slides.forEach((x,j)=>{x.classList.remove("on");});void slides[i].offsetWidth;slides[i].classList.add("on");cur=i;
   $$("video",slides[i]).forEach(v=>{v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});});
@@ -204,13 +223,15 @@ function show(i){stopAll();$$("video").forEach(v=>{v.pause();});
   $("#nT").textContent=(i+1)+" / "+slides.length;$("#nB").innerHTML=notes[i]||"";}
 const next=()=>{if(cur<slides.length-1)show(cur+1);}, prev=()=>{if(cur>0)show(cur-1);};
 window.deck={show,next,prev};
-addEventListener("keydown",e=>{
+addEventListener("keydown",e=>{if(!started){e.preventDefault();begin(e.key!=="Escape");return;}
   if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();next();}
   else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();prev();}
   else if(e.key==="r"||e.key==="R")show(cur);
   else if(e.key==="n"||e.key==="N")$("#notes").classList.toggle("on");
-  else if(e.key==="f"||e.key==="F"){const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}
-});
+  else if(e.key==="f"||e.key==="F"||e.code==="KeyF")toggleFS();
+},true);
+addEventListener("dblclick",toggleFS);
+$("#fsb").onclick=e=>{e.stopPropagation();toggleFS();};
 $("#bn").onclick=next;$("#bp").onclick=prev;
 
 /* ------------------------------------------------ 1 purpose */
@@ -333,7 +354,12 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
   notes[5]="<p>Finally the application on the real robot. The same filter ran on five real trials, and the tape was measured only after the estimates were locked.</p><p>Tags 1 to 2: 457.3 against 454.0, mean absolute error 3.3 mm. Tags 1 to 3: 337.6 against 351.0, 13.4 mm. Tags 2 to 3: 794.9 against 801.0, 6.1 mm. That is 0.7 to 3.8 percent.</p><p>Each pair has the same sign in all five trials, so the error left is systematic, not noise: more frames would not remove it. Thank you.</p>";
 })();
 
-fit();show(0);
+let started=false;
+function begin(full){if(started)return;started=true;if(full)goFull();$("#start").classList.add("off");refit();show(0);}
+$("#goWin").onclick=e=>{e.stopPropagation();begin(false);};
+$("#start").onclick=()=>begin(true);
+if(new URLSearchParams(location.search).has("nostart"))begin(false);
+refit();
 }
 </script>
 </body>

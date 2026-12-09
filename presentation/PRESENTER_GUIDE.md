@@ -1,6 +1,7 @@
 # Presenter guide: SCE-672 Phase 5 (5 minutes, 6 slides)
 
-Open `presentation/index.html` in Chrome and press **F** for full screen.
+Open `index.html` in Chrome. A start screen appears: click anywhere (or press any key) and the deck opens in full screen.
+If full screen ever fails, press **F**, click the ⛶ button at the bottom right, or press **F11**. The slide always scales to fit the screen.
 Every animation plays by itself. Use the **right arrow** to go to the next slide.
 **R** replays the current slide. **N** shows the speaker notes on screen.
 
