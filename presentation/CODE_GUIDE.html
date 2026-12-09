@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 5 Code Guide</title>
+<meta name="claude:search" content="A code guide for the SCE-672 Phase 5 Kalman filter tag-mapping repository, in Arabic and English with an English-only switch: the folder layout, the data flow from the RoboMaster to the results, the estimator's K11 to K24 update line by line, the trial replay, configuration and noise rules, the ROS 2 detector and mission nodes, the scripts, the worked-example tests, the simulator and expected code questions.">
+<style>
+:root{--bg:#0b1020;--card:#121a2e;--line:#24324f;--ink:#eef3fb;--mute:#9aabc6;--acc:#4f8cff;--D:#a78bfa;--s:#34d399;--t2:#38bdf8;--t3:#fb923c;--gold:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 22px 80px}
+header{position:sticky;top:0;z-index:5;background:#0b1020ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .in{max-width:980px;margin:0 auto;padding:12px 22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}
+.sw{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sw button{background:none;border:0;color:var(--mute);padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.sw button.on{background:var(--acc);color:#fff}
+body.en .ar{display:none!important}
+h1{font-size:40px;line-height:1.15;margin:18px 0 6px}
+h2{font-size:28px;margin:54px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h2 .no{color:var(--acc);margin-right:10px}
+h3{font-size:20px;margin:26px 0 6px}
+p{margin:10px 0}
+.ar{direction:rtl;text-align:right;font-family:"Segoe UI","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;background:#0f1730;border-right:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin:12px 0;color:#e8edf7}
+.ar b{color:#fff}
+.say{background:#0e1d33;border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px;margin:12px 0}
+.say:before{content:"SAY THIS";display:block;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--acc);margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:21px;background:#0a1222;border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--mute);margin-left:12px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+td.ar,th.ar{background:none;border-right:0;border-radius:0;padding:8px 10px;margin:0}
+.toc a{color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--acc)}
+.toc{columns:2;gap:30px;font-size:16px}
+.toc div{break-inside:avoid;padding:2px 0}
+svg{display:block;max-width:100%;height:auto;margin:12px auto;background:#0a1222;border:1px solid var(--line);border-radius:12px}
+.cap{font-size:14px;color:var(--mute);text-align:center;margin-top:-4px}
+.qa{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}
+.qa summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none}
+.qa summary:before{content:"Q  ";color:var(--acc)}
+.qa[open] summary{border-bottom:1px solid var(--line)}
+.qa .a{padding:6px 16px 12px}
+.tip{background:#1b1a10;border-left:4px solid var(--gold);border-radius:10px;padding:10px 14px;margin:12px 0}
+.warn{background:#2a1414;border-left:4px solid var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.toc{columns:1}h1{font-size:30px}}
+@media print{header{position:static}.qa .a{display:block}details{open:true}}
+code{background:#0a1222;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:15px}
+pre.code{background:#0a1222;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:14.5px/1.55 ui-monospace,Consolas,Menlo,monospace;color:#dbe4f2;overflow-x:auto;margin:10px 0}
+.cm{color:#7f93b5}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Phase 5 Code Guide</b><span style="color:var(--mute);font-size:14px">every file, every function</span>
+<div class="sw"><button id="bAr" class="on">Arabic + English</button><button id="bEn">English only</button></div></div></header>
+<div class="wrap">
+
+<h1>The code, explained from zero</h1>
+<p style="color:var(--mute)">What each folder does, how data flows from the robot to the results, and the filter code line by line, with the questions the professor may ask about it.</p>
+<div class="ar">الصفحة دي بتشرح الكود كله: كل فولدر بيعمل إيه، والداتا بتمشي إزاي من الروبوت لحد النتايج، وكود الفلتر سطر بسطر، وفي الآخر الأسئلة اللي ممكن الدكتور يسألها على الكود.</div>
+
+<div class="card toc">
+<div><a href="#c1">1. The big picture</a></div>
+<div><a href="#c2">2. The folders</a></div>
+<div><a href="#c3">3. Data flow, robot to results</a></div>
+<div><a href="#c4">4. estimator.py: the filter</a></div>
+<div><a href="#c5">5. update(): K11 to K24 line by line</a></div>
+<div><a href="#c6">6. After the last reading: K25 to K29</a></div>
+<div><a href="#c7">7. trial.py: logs to readings</a></div>
+<div><a href="#c8">8. config.py: parameters and noise</a></div>
+<div><a href="#c9">9. The ROS 2 nodes on the robot</a></div>
+<div><a href="#c10">10. The scripts</a></div>
+<div><a href="#c11">11. The tests</a></div>
+<div><a href="#c12">12. The simulator</a></div>
+<div><a href="#c13">13. Commands to show live</a></div>
+<div><a href="#c14">14. Expected code questions</a></div>
+</div>
+
+<!-- 1 -->
+<h2 id="c1"><span class="no">1</span>The big picture</h2>
+<p>The code is split into two worlds on purpose:</p>
+<div class="grid2">
+<div class="card"><b style="color:var(--t2)">ROS 2 side</b> (<code>src/rm_tag_map/</code>)<br>Runs on the robot day. Talks to the RoboMaster driver: reads the camera, odometry and ToF, drives the robot, and <b>logs everything to CSV files</b>.</div>
+<div class="card"><b style="color:var(--s)">Pure Python side</b> (<code>kf_tags/</code>)<br>The Kalman filter itself. Only numpy, <b>no ROS</b>. It reads the logged files and computes the estimates. It can run on any laptop and is tested with pytest.</div>
+</div>
+<p><b>Why split?</b> The filter can be tested against the sheet's worked example without a robot, and every trial can be <b>replayed</b> later with a new calibration without driving again.</p>
+<div class="ar">الكود متقسم لعالمين بقصد:<br>
+• <b>ناحية ROS 2</b> (src/rm_tag_map): ده اللي بيشتغل يوم الروبوت. بيكلم درايڤر الروبوماستر، بياخد الكاميرا والـ odometry والـ ToF، بيسوق الروبوت، و<b>بيسجل كل حاجة في ملفات CSV</b>.<br>
+• <b>ناحية بايثون عادي</b> (kf_tags): ده الكالمان فلتر نفسه. numpy بس، <b>من غير ROS</b>. بيقرا الملفات المتسجلة ويطلع التقديرات. يشتغل على أي لابتوب.<br>
+ليه قسمناهم؟ علشان نختبر الفلتر على المثال المحلول في الشيت من غير روبوت، وعلشان نقدر نعيد حساب أي تجربة بعدين لو المعايرة اتغيرت من غير ما نسوق الروبوت تاني.</div>
+<div class="say">The ROS 2 package runs the robot and logs raw data. The filter lives in a separate pure-numpy package, kf_tags, with no ROS, so it is unit-tested against the sheet's worked example and every trial can be replayed offline.</div>
+
+<!-- 2 -->
+<h2 id="c2"><span class="no">2</span>The folders</h2>
+<table>
+<tr><th>Folder / file</th><th>What it holds</th><th class="ar">بالعربي</th></tr>
+<tr><td><code>kf_tags/estimator.py</code></td><td><b>The filter</b> (K6 to K29): TagFilter, Reading, run, bearing</td><td class="ar">الفلتر نفسه. أهم ملف.</td></tr>
+<tr><td><code>kf_tags/trial.py</code></td><td>reads one trial's logs and turns them into readings, then runs the filter</td><td class="ar">بيقرا ملفات التجربة ويحولها لقراءات ويشغل الفلتر</td></tr>
+<tr><td><code>kf_tags/config.py</code></td><td>loads the parameters and the calibration, and the noise rules</td><td class="ar">بيحمّل الإعدادات والمعايرة وقواعد الـ noise</td></tr>
+<tr><td><code>tests/test_worked_example.py</code></td><td>10 tests that reproduce every number of the sheet's worked example</td><td class="ar">10 اختبارات بتطلع نفس أرقام المثال المحلول في الشيت</td></tr>
+<tr><td><code>src/rm_tag_map/</code></td><td>ROS 2 package: <code>tag_detector</code> node, <code>map_node</code>, launch file</td><td class="ar">باكدج ROS 2: نود الكاميرا ونود المهمة</td></tr>
+<tr><td><code>config/params.yaml</code></td><td>hand-written settings (camera, layout plan, drive, bursts)</td><td class="ar">إعدادات مكتوبة باليد</td></tr>
+<tr><td><code>config/calibration.yaml</code></td><td>written <b>only</b> by the calibration scripts; overrides params</td><td class="ar">بتكتبه سكريبتات المعايرة بس</td></tr>
+<tr><td><code>data/trials/trial_NN/</code></td><td>raw logs of each trial: frames.csv, tof.csv, odom.csv, summary.json</td><td class="ar">الداتا الخام لكل تجربة</td></tr>
+<tr><td><code>data/calibration/</code></td><td>raw calibration logs</td><td class="ar">داتا المعايرة الخام</td></tr>
+<tr><td><code>data/tape.yaml</code></td><td>the tape distances, typed <b>after</b> the lock</td><td class="ar">المسافات بالمتر، بتتكتب بعد القفل</td></tr>
+<tr><td><code>scripts/</code></td><td>calibration, replay, score, figures, video, checks</td><td class="ar">سكريبتات المعايرة والنتايج والرسومات</td></tr>
+<tr><td><code>results/</code></td><td>estimates, the lock, scores, figures</td><td class="ar">النتايج والرسومات</td></tr>
+<tr><td><code>sim/</code></td><td>a simulated RoboMaster to rehearse the whole day</td><td class="ar">محاكي للروبوت علشان نجرب اليوم كله</td></tr>
+<tr><td><code>report/</code></td><td>LaTeX report; tables are filled from results</td><td class="ar">التقرير</td></tr>
+</table>
+
+<!-- 3 -->
+<h2 id="c3"><span class="no">3</span>Data flow, robot to results</h2>
+<svg viewBox="0 0 900 420" width="900">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9aabc6"/></marker></defs>
+<g font-size="14" font-weight="700" text-anchor="middle">
+<rect x="20" y="30" width="170" height="60" rx="10" fill="#1d3a6b"/><text x="105" y="56" fill="#fff">RoboMaster driver</text><text x="105" y="76" fill="#9aabc6" font-size="12">camera, /odom, range_0</text>
+<rect x="250" y="30" width="170" height="60" rx="10" fill="#14304a"/><text x="335" y="56" fill="#fff">tag_detector</text><text x="335" y="76" fill="#9aabc6" font-size="12">u1 u2 u3 → bearings</text>
+<rect x="480" y="30" width="170" height="60" rx="10" fill="#14304a"/><text x="565" y="56" fill="#fff">map_node</text><text x="565" y="76" fill="#9aabc6" font-size="12">mission + cmd_vel</text>
+<rect x="710" y="30" width="170" height="60" rx="10" fill="#2a2a14"/><text x="795" y="56" fill="#fff">data/trials/NN</text><text x="795" y="76" fill="#9aabc6" font-size="12">frames, tof, odom</text>
+<rect x="710" y="170" width="170" height="60" rx="10" fill="#14402f"/><text x="795" y="196" fill="#fff">replay.py</text><text x="795" y="216" fill="#9aabc6" font-size="12">kf_tags on every trial</text>
+<rect x="480" y="170" width="170" height="60" rx="10" fill="#14402f"/><text x="565" y="196" fill="#fff">--lock</text><text x="565" y="216" fill="#9aabc6" font-size="12">estimates frozen</text>
+<rect x="250" y="170" width="170" height="60" rx="10" fill="#2a2a14"/><text x="335" y="196" fill="#fff">tape.yaml</text><text x="335" y="216" fill="#9aabc6" font-size="12">typed after the lock</text>
+<rect x="20" y="170" width="170" height="60" rx="10" fill="#4a1d3a"/><text x="105" y="196" fill="#fff">score.py</text><text x="105" y="216" fill="#9aabc6" font-size="12">errors, MAE</text>
+<rect x="20" y="310" width="170" height="60" rx="10" fill="#4a1d3a"/><text x="105" y="336" fill="#fff">figures.py</text><text x="105" y="356" fill="#9aabc6" font-size="12">map, K27, K28</text>
+<rect x="250" y="310" width="170" height="60" rx="10" fill="#4a1d3a"/><text x="335" y="336" fill="#fff">fill_report.py</text><text x="335" y="356" fill="#9aabc6" font-size="12">LaTeX tables</text>
+<rect x="480" y="310" width="170" height="60" rx="10" fill="#4a1d3a"/><text x="565" y="336" fill="#fff">make_video.py</text><text x="565" y="356" fill="#9aabc6" font-size="12">the YouTube video</text>
+</g>
+<g stroke="#9aabc6" stroke-width="2" marker-end="url(#m)">
+<line x1="190" y1="60" x2="248" y2="60"/><line x1="420" y1="60" x2="478" y2="60"/><line x1="650" y1="60" x2="708" y2="60"/>
+<line x1="795" y1="90" x2="795" y2="168"/><line x1="710" y1="200" x2="652" y2="200"/><line x1="480" y1="200" x2="422" y2="200"/><line x1="250" y1="200" x2="192" y2="200"/>
+<line x1="105" y1="230" x2="105" y2="308"/><line x1="190" y1="340" x2="248" y2="340"/><line x1="420" y1="340" x2="478" y2="340"/>
+</g>
+<text x="20" y="405" fill="#9aabc6" font-size="13">Top row runs on robot day (ROS 2). Middle and bottom rows run offline on the laptop (no ROS).</text>
+</svg>
+<ol>
+<li>The driver publishes the camera image, the odometry pose and the ToF range.</li>
+<li><code>tag_detector</code> finds the three tags in each image and publishes their columns u and bearings β.</li>
+<li><code>map_node</code> runs the mission (range, start burst, drive, halfway burst) and <b>logs everything</b>.</li>
+<li><code>replay.py</code> runs <code>kf_tags</code> on every logged trial and writes the estimates.</li>
+<li><code>replay.py --lock</code> freezes the estimates with a sha256 hash and a time.</li>
+<li>Only then the tape distances are measured and typed in <code>data/tape.yaml</code>.</li>
+<li><code>score.py</code> compares; it <b>refuses</b> a tape file older than the lock.</li>
+</ol>
+<div class="ar">1. الدرايڤر بيبعت صورة الكاميرا ومكان الـ odometry وقراءة الـ ToF.<br>
+2. نود <code>tag_detector</code> بيلاقي التاجات التلاتة في كل صورة ويطلع العمود u والزاوية β.<br>
+3. نود <code>map_node</code> بيمشي المهمة (قياس المسافة، فريمات البداية، السواقة، فريمات النص) و<b>بيسجل كل حاجة</b>.<br>
+4. <code>replay.py</code> بيشغل الفلتر على كل تجربة متسجلة.<br>
+5. <code>--lock</code> بيقفل التقديرات بـ hash ووقت، فمحدش يقدر يغيرها بعد كده.<br>
+6. بعد القفل بس بنقيس المسافات بالمتر.<br>
+7. <code>score.py</code> بيقارن، و<b>بيرفض</b> ملف المتر لو أقدم من القفل. ده بيثبت إننا مغشيناش.</div>
+<div class="say">The robot only logs raw data. The filter runs offline on the logs. The estimates are locked with a hash before the tape is measured, and the scoring script refuses a tape file older than the lock.</div>
+
+<!-- 4 -->
+<h2 id="c4"><span class="no">4</span>estimator.py: the filter</h2>
+<p>File: <code>kf_tags/estimator.py</code>, 193 lines, numpy only. Every K number in the comments is the step number in the sheet.</p>
+<h3>Constants and indices</h3>
+<pre class="code">GATE_1DOF = 3.84      # K20: chi-square, 1 degree of freedom, 95 %
+CHI2_2DOF_95 = 5.99   # K29: for the 2-D ellipses
+GUESS_SIGMA = 0.300   # K10: loose start for y2, y3 (m)
+D, S, Y2, Y3 = 0, 1, 2, 3          # positions inside x
+TAG_INDEX = {2: Y2, 3: Y3}         # tag number -> index in x</pre>
+<h3>Reading: one measurement</h3>
+<pre class="code">@dataclass(frozen=True)
+class Reading:
+    tag: int     # 2 or 3
+    where: str   # 'start' or 'halfway'
+    z: float     # relative bearing beta_i - beta_1 (rad)</pre>
+<p>It checks itself: tag must be 2 or 3, where must be start or halfway. <code>frozen=True</code> means it cannot be changed after it is made.</p>
+<h3>Step: the record of one update (K24)</h3>
+<p>Stores a, q, h, e, H, g, S, d², accepted, K, x and σ after each reading. The convergence figure and the presentation plots are drawn from this history.</p>
+<h3>TagFilter.init: K6 to K10</h3>
+<pre class="code">R = sigma_rel ** 2                                  # K6
+depth = D_r - s_o
+y2 = depth * math.tan(z2_half)                      # K9
+y3 = depth * math.tan(z3_half)
+x = np.array([D_r, s_o, y2, y3])                    # K7, K8
+P = np.diag([sigma_r**2, sigma_s**2, 0.3**2, 0.3**2])  # K10</pre>
+<div class="ar"><b>الثوابت:</b> 3.84 للبوابة، 5.99 للقطع الناقص، 0.3 م التخمين الأولي للتاجات. والأرقام D, S, Y2, Y3 = 0, 1, 2, 3 دي مكان كل state جوه الـ vector.<br>
+<b>Reading:</b> قراءة واحدة: رقم التاج (2 أو 3)، اتاخدت فين (start أو halfway)، وقيمة z بالراديان. <code>frozen</code> يعني متتغيرش بعد ما تتعمل.<br>
+<b>Step:</b> سجل لكل خطوة فيه كل المتغيرات. منه بنرسم الرسومات.<br>
+<b>init:</b> R = σ_rel²، و D و s من الحساسات، و y من أول فريم عند نص المسافة: y = (D − s) × tan z، و P قطرية.</div>
+
+<!-- 5 -->
+<h2 id="c5"><span class="no">5</span>update(): K11 to K24 line by line</h2>
+<p>This is the function the sheet asks for: "write K11 to K24 as one function". One call = one reading.</p>
+<pre class="code"><span class="cm"># K11 predict: nothing moves, no motion model, no Q</span>
+xb = self.x.copy()
+Pb = self.P.copy()
+
+i = TAG_INDEX[r.tag]                          <span class="cm"># K12 which y</span>
+halfway = r.where == "halfway"
+a = xb[D] - xb[S] if halfway else xb[D]       <span class="cm"># K13 depth from where the robot is</span>
+yi = xb[i]
+q = a*a + yi*yi                               <span class="cm"># K14</span>
+h = math.atan2(yi, a)                         <span class="cm"># K15 expected bearing</span>
+e = wrap(r.z - h)                             <span class="cm"># K16 surprise, kept in (-pi, pi]</span>
+
+H = np.zeros(4)                               <span class="cm"># K17 Jacobian</span>
+H[D] = -yi / q
+H[S] = yi / q if halfway else 0.0
+H[i] = a / q
+
+g = Pb @ H                                    <span class="cm"># K18</span>
+S_ = float(H @ g) + self.R                    <span class="cm"># K19 one number</span>
+d2 = e * e / S_                               <span class="cm"># K20 gate</span>
+
+if d2 &gt; GATE_1DOF:                            <span class="cm"># reject: x and P unchanged</span>
+    self.rejected += 1
+    K = np.zeros(4)
+else:
+    K = g / S_                                <span class="cm"># K21</span>
+    self.x = xb + K * e                       <span class="cm"># K22</span>
+    self.P = Pb - np.outer(g, g) / S_         <span class="cm"># K23</span>
+    self._check(Pb)                           <span class="cm"># K24 safety check</span></pre>
+<table>
+<tr><th>Line</th><th>Why it is written this way</th><th class="ar">ليه مكتوب كده</th></tr>
+<tr><td><code>.copy()</code></td><td>x̄ and P̄ are the values <b>before</b> this correction. Copies so the original is not changed by accident.</td><td class="ar">نسخة من القيم قبل التصحيح، علشان منبوظش الأصل</td></tr>
+<tr><td><code>a = D − s</code></td><td>at halfway the robot is s closer to the board</td><td class="ar">عند النص الروبوت أقرب بـ s</td></tr>
+<tr><td><code>atan2</code></td><td>safe for any sign, never divides by zero</td><td class="ar">بتشتغل مع أي إشارة ومن غير قسمة على صفر</td></tr>
+<tr><td><code>wrap()</code></td><td>an angle difference must stay in (−π, π]; <code>atan2(sin, cos)</code> does that</td><td class="ar">فرق الزاوية لازم يفضل بين −π و π</td></tr>
+<tr><td><code>H[S] = 0</code> at start</td><td>at the start h does not depend on s</td><td class="ar">في البداية h مش معتمدة على s</td></tr>
+<tr><td><code>g = Pb @ H</code></td><td>computed once and reused in S, K and P: less work and P stays exactly symmetric</td><td class="ar">بنحسبها مرة ونستخدمها 3 مرات، والـ P تفضل متماثلة</td></tr>
+<tr><td><code>S_</code></td><td>a scalar: K = g / S, a division, no matrix inverse</td><td class="ar">رقم واحد، فبنقسم بدل الـ inverse</td></tr>
+<tr><td>gate</td><td>if rejected, x and P are untouched and the counter goes up (K28)</td><td class="ar">لو اترفضت، x و P زي ما هما والعداد بيزيد</td></tr>
+<tr><td><code>np.outer(g, g) / S_</code></td><td>the same as K S Kᵀ, written in the symmetric form</td><td class="ar">نفس K S Kᵀ بس بشكل متماثل</td></tr>
+<tr><td><code>_check</code></td><td>raises an error if any diagonal of P grew or P stopped being symmetric. A bug would stop the run instead of giving silent wrong numbers.</td><td class="ar">لو أي σ زادت أو P بقت مش متماثلة، الكود بيقف ويقول فيه غلط</td></tr>
+</table>
+<div class="say">update is the K11 to K24 function. Predict copies x and P. Correct computes the expected bearing with atan2, the innovation, the Jacobian H, then g equals P bar H, S equals H g plus R. If d squared is above 3.84 the reading is rejected. Otherwise K is g over S, x moves by K e, and P loses g g transpose over S. A check after each step stops the run if P ever grows.</div>
+
+<!-- 6 -->
+<h2 id="c6"><span class="no">6</span>After the last reading: K25 to K29</h2>
+<table>
+<tr><th>Function</th><th>Sheet step</th><th>What it returns</th><th class="ar">بالعربي</th></tr>
+<tr><td><code>distances()</code></td><td>K25, K26</td><td>d12 = |y2|, d13 = |y3|, d23 = |y2 − y3|, each with σ. σ23 = √(P22 + P33 − 2 P23) keeps the cross term.</td><td class="ar">المسافات بين التاجات والـ σ بتاعتها، والـ d23 بتاخد الارتباط من P</td></tr>
+<tr><td><code>sensor_shift()</code></td><td>K27</td><td>dD = D − D_r and ds = s − s_o: how far the bearings moved the ToF and the odometry</td><td class="ar">الكاميرا حركت قراءة الـ ToF والـ odometry قد إيه</td></tr>
+<tr><td><code>gate_report()</code></td><td>K28</td><td>mean d² over accepted readings (should be near 1), accepted and rejected counts</td><td class="ar">متوسط d² وعدد المقبول والمرفوض</td></tr>
+<tr><td><code>ellipse(tag)</code></td><td>K29</td><td>centre (D, y_i), semi-axes 2.448 × √eigenvalues of the 2×2 block of P, and their directions</td><td class="ar">القطع الناقص 95% لكل تاج</td></tr>
+<tr><td><code>run(...)</code></td><td>K6 to K24</td><td>init from the first halfway frame, then update on every reading, <code>passes</code> times</td><td class="ar">بيعمل init وبعدين يعدي على كل القراءات</td></tr>
+<tr><td><code>bearing(u, alpha, u0)</code></td><td>N2</td><td>β = atan((u0 − u) / α), positive = left</td><td class="ar">بيحول العمود u لزاوية</td></tr>
+<tr><td><code>sigma_rel_floor(alpha)</code></td><td>N5</td><td>√2 / α, one pixel of flicker in each of two tags</td><td class="ar">الحد الأدنى لـ noise الكاميرا</td></tr>
+</table>
+<div class="ar"><b>ليه الـ d23 فيها −2P23؟</b> لأن y2 موجب و y3 سالب، ولو فيه غلط في الـ scale بيحركهم الاتنين لبرا مع بعض، فـ P23 سالبة. لو شلنا الحد ده الـ σ هتطلع أصغر من الحقيقة. وفيه test بيتأكد من ده.</div>
+
+<!-- 7 -->
+<h2 id="c7"><span class="no">7</span>trial.py: logs to readings</h2>
+<table>
+<tr><th>Function</th><th>What it does</th></tr>
+<tr><td><code>read_frames(path)</code></td><td>reads frames.csv: t, where, stamp, u1 u2 u3, b1 b2 b3, margins. Missing tag = NaN.</td></tr>
+<tr><td><code>complete(row)</code></td><td>K4, K5: keeps only frames where <b>all three</b> tags were found</td></tr>
+<tr><td><code>readings_from_frames(frames, alpha, u0)</code></td><td>for each complete frame: β1, β2, β3 from the columns with the <b>current</b> α and u0, then z2 = β2 − β1 and z3 = β3 − β1. Start frames first, then halfway; Tag 2 then Tag 3 (the worked example's order).</td></tr>
+<tr><td><code>estimate(folder, cfg)</code></td><td>whole trial: readings, D_r from the ToF mean with the current correction, the noise values, then <code>run()</code></td></tr>
+<tr><td><code>TrialResult.as_dict()</code></td><td>everything for the results table: D, s, y2, y3, σ's, d12, d13, d23, dD, ds, mean d², P</td></tr>
+</table>
+<p><b>Important design choice:</b> the logs store the raw column u, not only the bearing. The bearing is recomputed in the replay with the <b>current</b> camera calibration. So if α is re-measured later, all trials are updated without driving again.</p>
+<div class="ar"><code>trial.py</code> بيقرا ملفات التجربة. بياخد الفريمات اللي فيها التلات تاجات بس، ويحسب الزوايا من العمود u بالمعايرة <b>الحالية</b>، ويطرح زاوية Tag 1. القراءات بتترتب: البداية الأول وبعدين النص، وفي كل فريم Tag 2 وبعدين Tag 3.<br>
+<b>نقطة مهمة:</b> بنسجل العمود u الخام مش الزاوية بس. ليه؟ لو قسنا α تاني بعدين، بنعيد حساب كل التجارب من غير ما نسوق الروبوت.<br>
+<b>ليه بنطرح زوايا مش أعمدة؟</b> لأن الشيت (N2) بيقول كده: الزاوية مش خطية في u، فلازم نحول كل عمود لزاوية الأول وبعدين نطرح.</div>
+
+<!-- 8 -->
+<h2 id="c8"><span class="no">8</span>config.py: parameters and noise</h2>
+<p><code>load()</code> reads <code>params.yaml</code> (hand-written) and lays <code>calibration.yaml</code> (written only by the calibration scripts) on top. Calibration always wins. So a measured number can never be typed by hand by mistake.</p>
+<table>
+<tr><th>Function</th><th>Rule</th></tr>
+<tr><td><code>sigma_rel(cfg)</code></td><td>N5: the measured value, but never below √2/α</td></tr>
+<tr><td><code>tof_corrected(cfg, r)</code></td><td>N6: removes the fitted bias, r − (c0 + c1 r)</td></tr>
+<tr><td><code>D_range(cfg, r)</code></td><td>K2: D_r = corrected r + dx (ToF 95 mm ahead of the lens)</td></tr>
+<tr><td><code>sigma_r(cfg, r)</code></td><td>N6: calibrated value, or DJI's 5 % if not calibrated yet</td></tr>
+<tr><td><code>sigma_s(cfg, s)</code></td><td>N7: calibrated value, or the sheet's 2 % until the drives exist</td></tr>
+<tr><td><code>write_calibration(...)</code></td><td>used by the calibration scripts: writes the value and a record of how it was measured</td></tr>
+</table>
+<p>Current calibration: α = 615.86 px, u0 = 656.21 px, σ<sub>rel</sub> = 2.30 mrad, σ<sub>r</sub> = 14.25 mm, σ<sub>s</sub> = 9.48 mm, ToF bias c0 = −0.0253, c1 = 0.0552.</p>
+<div class="ar">فيه ملفين إعدادات: <code>params.yaml</code> بنكتبه باليد، و<code>calibration.yaml</code> بتكتبه سكريبتات المعايرة بس. الكود بيحط المعايرة فوق الإعدادات، والمعايرة دايمًا هي اللي بتكسب. كده مستحيل حد يكتب رقم متقاس باليد بالغلط.<br>
+الـ ToF كان فيه bias (بيقرا أطول شوية)، فبنصلحه بخط مستقيم r − (c0 + c1·r) متظبط من المعايرة على 3 مسافات.</div>
+
+<!-- 9 -->
+<h2 id="c9"><span class="no">9</span>The ROS 2 nodes on the robot</h2>
+<h3>tag_detector.py and detect.py: the camera</h3>
+<ul>
+<li>Uses the AprilTag detector (pupil-apriltags, or OpenCV's aruco as a fallback) for the tag36h11 family, IDs 1, 2, 3.</li>
+<li>The tag centre is the <b>intersection of the two diagonals</b>, not the mean of the four corners. Under perspective the diagonal intersection is the true projected centre.</li>
+<li>Only the column u is used: β = atan((u0 − u)/α).</li>
+<li>Publishes every frame on <code>tags/bearings</code>: [stamp, u1, u2, u3, β1, β2, β3, margins], NaN if a tag is missing.</li>
+<li>Processes only the newest frame, and re-subscribes if images stop for 2 s (Wi-Fi drop).</li>
+</ul>
+<h3>map_node.py and core.py: the mission</h3>
+<svg viewBox="0 0 900 120" width="900">
+<g font-size="13" font-weight="700" text-anchor="middle" fill="#fff">
+<rect x="10" y="35" width="95" height="50" rx="8" fill="#1d3a6b"/><text x="57" y="65">WAIT</text>
+<rect x="125" y="35" width="95" height="50" rx="8" fill="#14304a"/><text x="172" y="58">RANGE</text><text x="172" y="75" font-size="11" fill="#9aabc6">50 ToF</text>
+<rect x="240" y="35" width="115" height="50" rx="8" fill="#14304a"/><text x="297" y="58">START_BURST</text><text x="297" y="75" font-size="11" fill="#9aabc6">40 frames</text>
+<rect x="375" y="35" width="95" height="50" rx="8" fill="#14402f"/><text x="422" y="58">DRIVE</text><text x="422" y="75" font-size="11" fill="#9aabc6">D_r / 2</text>
+<rect x="490" y="35" width="95" height="50" rx="8" fill="#4a1d1d"/><text x="537" y="65">STOP</text>
+<rect x="605" y="35" width="95" height="50" rx="8" fill="#2a2a14"/><text x="652" y="65">SETTLE</text>
+<rect x="720" y="35" width="115" height="50" rx="8" fill="#14304a"/><text x="777" y="58">HALF_BURST</text><text x="777" y="75" font-size="11" fill="#9aabc6">40 frames</text>
+</g>
+<g stroke="#9aabc6" stroke-width="2"><line x1="105" y1="60" x2="125" y2="60"/><line x1="220" y1="60" x2="240" y2="60"/><line x1="355" y1="60" x2="375" y2="60"/><line x1="470" y1="60" x2="490" y2="60"/><line x1="585" y1="60" x2="605" y2="60"/><line x1="700" y1="60" x2="720" y2="60"/></g>
+<text x="845" y="65" fill="#34d399" font-size="14" font-weight="700">DONE</text>
+</svg>
+<table>
+<tr><th>State</th><th>What happens</th></tr>
+<tr><td>WAIT</td><td>waits until odometry, camera and ToF are all running (15 s limit)</td></tr>
+<tr><td>RANGE</td><td>averages 50 valid ToF readings into r, D_r = corrected r + dx, path = D_r / 2</td></tr>
+<tr><td>START_BURST</td><td>after 1 s still, counts 40 frames showing all three tags</td></tr>
+<tr><td>DRIVE</td><td>drives straight on the <b>odometry distance</b>, heading held on the <b>odometry yaw</b> (the camera never steers), slows down near the end</td></tr>
+<tr><td>STOP, SETTLE</td><td>zero command until the wheels stand still, then 2 s; any coast is still counted in s</td></tr>
+<tr><td>HALF_BURST</td><td>40 frames with all three tags at halfway</td></tr>
+<tr><td>DONE</td><td>writes summary.json, runs the filter once for a live estimate, exits</td></tr>
+</table>
+<p><b>Safety:</b> the drive stops on path length, a ToF reading below 0.30 m, or a 30 s timeout. <b>OdomIncrements</b> skips impossible jumps (more than 0.25 m or 0.5 rad between two messages): the Phase 4 glitch guard. Signs from the sign check: <code>drive_sign −1</code>, <code>odom_v_sign −1</code>.</p>
+<div class="ar"><b>نود الكاميرا:</b> بيلاقي التاجات بمكتبة AprilTag، ونص التاج = تقاطع القطرين (مش متوسط الأربع زوايا، لأن مع المنظور التقاطع هو النص الحقيقي). بيبعت كل فريم، ولو تاج مش موجود بيبعت NaN.<br>
+<b>نود المهمة:</b> state machine:<br>
+WAIT يستنى الحساسات ← RANGE ياخد 50 قراءة ToF ويحسب نص المسافة ← START_BURST ياخد 40 فريم ← DRIVE يسوق مستقيم بالـ odometry، والاتجاه بالـ odometry برضه (الكاميرا مش بتوجه) ← STOP و SETTLE يقف ويستنى ← HALF_BURST 40 فريم ← DONE يكتب الملخص.<br>
+<b>الأمان:</b> بيقف لو وصل، أو لو الـ ToF أقل من 30 سم، أو بعد 30 ثانية. وفيه guard بيتجاهل القفزات المستحيلة في الـ odometry.</div>
+
+<!-- 10 -->
+<h2 id="c10"><span class="no">10</span>The scripts</h2>
+<table>
+<tr><th>Script</th><th>Sheet step</th><th>What it does</th><th class="ar">بالعربي</th></tr>
+<tr><td><code>check_alpha.py</code></td><td>N1, N2</td><td>one tag at 5 taped side positions; least-squares fit of α and u0. A residual pattern shows lens distortion.</td><td class="ar">معايرة الـ focal length ومركز الصورة</td></tr>
+<tr><td><code>check_layout.py</code></td><td>layout rule</td><td>checks 1.6 ≤ D ≤ 2.6, |y| ≤ D/4, tags inside the picture at both places, tag size in pixels</td><td class="ar">بيتأكد إن التاجات هتبان في الصورة</td></tr>
+<tr><td><code>sign_check.py</code></td><td>before trial 1</td><td>push and turn the robot by hand: checks the signs of ds, dθ and β. Sends no commands.</td><td class="ar">بيتأكد من الإشارات من غير ما يحرك الروبوت</td></tr>
+<tr><td><code>calib_sigma_rel.py</code></td><td>N3 to N5</td><td>parked at halfway, ≥ 200 frames; σ_rel = larger of std(z2), std(z3), floored at √2/α</td><td class="ar">معايرة noise الكاميرا</td></tr>
+<tr><td><code>calib_tof.py</code></td><td>N6</td><td>3 taped distances × 50 readings; fits the bias line, σ_r = largest error left</td><td class="ar">معايرة الـ ToF</td></tr>
+<tr><td><code>calib_travel.py</code></td><td>N7</td><td>3 drives of about D/2, taped; σ_s = RMS(tape − odometry)</td><td class="ar">معايرة الـ odometry</td></tr>
+<tr><td><code>replay.py</code></td><td>K30</td><td>filter on every trial; <code>--lock</code> freezes the estimates (sha256 + time). Never reads the tape.</td><td class="ar">بيشغل الفلتر ويقفل النتايج</td></tr>
+<tr><td><code>score.py</code></td><td>evaluation</td><td>signed error, MAE, range, mean signed, same-sign flag, error / σ. Refuses tape older than the lock.</td><td class="ar">بيحسب الأخطاء</td></tr>
+<tr><td><code>figures.py</code></td><td>K27, K28, K29</td><td>map with ellipses, K27 shifts, K28 gate, convergence, errors</td><td class="ar">الرسومات</td></tr>
+<tr><td><code>make_video.py</code></td><td>video</td><td>the submission video from saved frames and logs</td><td class="ar">الفيديو</td></tr>
+<tr><td><code>run_all.sh</code></td><td>all</td><td>tests, replay (must match the lock), scores, figures, video</td><td class="ar">بيشغل كل حاجة بالترتيب</td></tr>
+</table>
+
+<!-- 11 -->
+<h2 id="c11"><span class="no">11</span>The tests</h2>
+<p><code>tests/test_worked_example.py</code> uses the sheet's worked example: truth D = 2.400, y2 = +0.600, y3 = −0.450, a range that reads 5 % high (D_r = 2.520), s_o = 1.260, and four readings. The sheet says: <i>"It must reproduce every number there. If it does not, the fault is in the code, not the robot."</i></p>
+<table>
+<tr><th>Test</th><th>Checks</th></tr>
+<tr><td>test_initialise_K6_K10</td><td>R, x₀ and the diagonal P₀ match the sheet</td></tr>
+<tr><td>test_one_update_in_full_K11_K24</td><td>a, q, h, e, H, g, S, d², K, x, σ after the first reading, each to the sheet's decimals</td></tr>
+<tr><td>test_substitute_back</td><td>after the update the residual is about 0.000028 rad, as printed</td></tr>
+<tr><td>test_all_four_readings_again_and_again (×3)</td><td>1, 10 and 100 passes give the sheet's D, s, σ_D, d12, d13, d23</td></tr>
+<tr><td>test_K24_P_never_grows_and_stays_symmetric</td><td>σ never increases over 20 passes; P symmetric</td></tr>
+<tr><td>test_gate_rejects_a_wild_reading_K20</td><td>a wild reading is rejected and x is unchanged</td></tr>
+<tr><td>test_cross_term_kept_in_sigma_23_K26</td><td>P23 &lt; 0, and σ23 with the cross term is larger than without</td></tr>
+<tr><td>test_sigma_rel_floor_N5</td><td>the floor is √2/α</td></tr>
+</table>
+<p>Result: <b>10 passed</b>. <code>tests/test_scripts.py</code> adds 7 more for the scripts (17 in total). <code>src/rm_tag_map/test/test_core.py</code> tests the drive and odometry logic and needs OpenCV installed (it is on the robot PC).</p>
+<div class="ar">الشيت بيقول: اكتب K11 لـ K24 كـ function وشغلها على المثال المحلول، ولازم تطلع كل الأرقام. لو مطلعتش، الغلط في الكود مش في الروبوت.<br>
+الاختبارات العشرة بتتأكد إن كل رقم في المثال طالع صح: الـ init، وأول خطوة بكل متغيراتها، وإعادة القراءات 1 و10 و100 مرة، وإن P عمرها ما بتزيد، وإن البوابة بترفض قراءة غلط، وإن d23 فيها الارتباط. والنتيجة: الـ 10 عدوا.</div>
+
+<!-- 12 -->
+<h2 id="c12"><span class="no">12</span>The simulator</h2>
+<p><code>sim/robomaster_sim.py</code> stands in for the robot driver with the <b>same topics</b> (cmd_vel in; odom, camera image, range_0 out). It renders the real tags in perspective, and adds chassis lag, odometry errors and glitches, camera noise, blur and a ToF bias. The real <code>tag_detector</code> and <code>map_node</code> run on it unchanged. <code>sim/sim_day.py</code> rehearses the whole day: calibration, trials, lock, tape, score. Simulated trial folders get a SIM marker so they can never mix with real results.</p>
+<div class="ar">المحاكي بيقلد الروبوت بنفس الـ topics بالظبط، فالنودز الحقيقية بتشتغل عليه من غير تغيير. بيضيف أخطاء زي الحقيقة (odometry و noise كاميرا و bias في الـ ToF). استخدمناه علشان نجرب اليوم كله قبل الروبوت. وأي نتيجة منه عليها علامة SIM علشان متتخلطش بالحقيقي.</div>
+
+<!-- 13 -->
+<h2 id="c13"><span class="no">13</span>Commands to show live</h2>
+<p>If the professor asks you to run something, these work on any laptop with Python and numpy (no robot, no ROS):</p>
+<pre class="code">python3 -m pytest -q tests          # 17 passed: the worked example and the scripts
+python3 scripts/replay.py           # re-run the filter on the 5 real trials
+python3 scripts/score.py            # errors against the tape</pre>
+<div class="ar">لو الدكتور قالك شغّل حاجة، الأوامر دي بتشتغل على أي لابتوب عليه بايثون و numpy، من غير روبوت ومن غير ROS.</div>
+
+<!-- 14 -->
+<h2 id="c14"><span class="no">14</span>Expected code questions</h2>
+<p style="color:var(--mute)">Click a question to see the answer.</p>
+<div id="qa"></div>
+</div>
+<script>
+const QA=[
+["Show me your K11 to K24 function.","It is TagFilter.update in kf_tags/estimator.py. One call handles one relative bearing: it copies x and P (predict), computes a, q, h, e, H, g, S, d², and if the gate passes, K, the new x and the new P. Each line carries the sheet's K number as a comment.","هي TagFilter.update في ملف kf_tags/estimator.py. كل سطر جنبه رقم الخطوة K من الشيت."],
+["How do you know the code is correct?","tests/test_worked_example.py reproduces every number of the sheet's worked example: the initialisation, every intermediate of the first update, and the results after 1, 10 and 100 passes. All 10 tests pass. The sheet says if they do not, the fault is in the code.","فيه 10 اختبارات بتطلع كل أرقام المثال المحلول في الشيت، وكلهم عدوا."],
+["Why is the filter not inside the ROS node?","To keep it pure numpy: it can be unit-tested without a robot, and every trial can be replayed offline with a new calibration. The node only logs raw data; the same code runs live and in the replay.","علشان نختبره من غير روبوت، ونعيد حساب التجارب بعدين. النود بيسجل بس."],
+["Where is the matrix inverse?","There is none. Each measurement is one number, so S is a scalar and K = g / S is a division.","مفيش. كل قراءة رقم واحد، فبنقسم على S."],
+["Why do you write P = Pb − outer(g, g)/S and not (I − KH)P?","It is the same value, but outer(g, g) is symmetric by construction, so P stays exactly symmetric. A check after each step stops the run if any diagonal of P grows or P stops being symmetric.","نفس القيمة، بس الشكل ده بيخلي P متماثلة دايمًا. وفيه check بيوقف الكود لو حصل غلط."],
+["What does wrap() do and why?","It brings an angle to (−π, π] with atan2(sin, cos). The innovation is a difference of angles, and without wrapping a jump across ±π would look like a huge error.","بيخلي الزاوية بين −π و π، علشان فرق الزوايا ميطلعش رقم كبير غلط."],
+["Why is H[S] zero at the start?","At the start a = D, so h = atan2(y, D) does not depend on s. At halfway a = D − s, so dh/ds = y/q.","في البداية h مش معتمدة على s، فالتفاضل صفر."],
+["How is a bearing computed from the image?","The detector finds the tag's corners; the centre is the intersection of the diagonals (correct under perspective). Then β = atan((u0 − u)/α), positive to the left, the same sign as +y.","نص التاج = تقاطع القطرين، والزاوية من العمود u بالمعادلة دي."],
+["Why the diagonal intersection and not the corner mean?","Under perspective, a tilted square's centre does not project to the mean of its four corners. The diagonals of the projected square still meet at the projected centre.","مع المنظور، متوسط الأربع زوايا مش هو النص، لكن تقاطع القطرين هو النص."],
+["Why do you log u and not only β?","So that the replay can recompute every bearing with the current α and u0. When α was re-measured, all trials were updated without driving again.","علشان لو α اتغيرت نعيد حساب كل التجارب من غير ما نسوق تاني."],
+["Why subtract angles and not columns?","The bearing is atan of the column, which is not linear. The sheet (N2) says: convert each column to an angle first, then subtract.","لأن الزاوية مش خطية في العمود، فلازم نحول الأول وبعدين نطرح."],
+["How do you stop yourself from tuning on the tape?","Three guards: the noise values come only from calibration.yaml, which only the calibration scripts write; replay.py never reads the tape; and --lock freezes the estimates with a sha256 hash, and score.py refuses tape that is older than the lock and flags any estimate changed since.","3 حاجات: الـ noise من ملف المعايرة بس، والـ replay عمره ما بيقرا المتر، والقفل بـ hash والـ score بيرفض أي متر أقدم من القفل."],
+["How is D computed from the ToF?","map_node averages 50 valid ToF readings into r. config.D_range removes the calibrated bias, r − (c0 + c1 r), then adds dx = 95 mm because the sensor is ahead of the lens.","بنخلي متوسط 50 قراءة، نشيل الـ bias، ونزود 95 مم."],
+["How does the robot drive exactly half?","map_node sets path = D_r / 2 and the DriveController drives on the odometry distance, holding heading on the odometry yaw, slowing near the end. The final s_o includes any coast after the stop.","المسار = نص D_r، والسواقة بالـ odometry، والاتجاه بالـ odometry برضه."],
+["Why does the camera not steer the robot?","The bearings are the measurements of the filter. If they also steered the robot, the measurement and the motion would be coupled. The drive uses only odometry.","لأن الزوايا هي قياسات الفلتر، فلو استخدمناها في التوجيه هتتلخبط مع الحركة."],
+["What happens if the odometry glitches?","OdomIncrements skips any jump larger than 0.25 m or 0.5 rad between two messages (the Phase 4 glitch guard) and counts it. A Wi-Fi burst with near-equal stamps is still accepted, because the pose is integrated on the robot.","بيتجاهل أي قفزة مستحيلة ويعدها."],
+["What are the safety stops?","Path length reached, a ToF reading below 0.30 m, or a 30 s drive timeout. The WAIT state also gives up after 15 s if a sensor is missing.","بيقف لو وصل، أو الـ ToF أقل من 30 سم، أو بعد 30 ثانية."],
+["Which frames are used?","Only frames where all three tags are found (complete). 40 at the start and 40 at halfway, after 1 s standing still.","الفريمات اللي فيها التلات تاجات بس، 40 في البداية و40 في النص."],
+["How is σ_rel computed?","calib_sigma_rel.py: robot parked at halfway, at least 200 frames, σ_rel = the larger of std(z2) and std(z3), never below √2/α.","روبوت واقف عند النص، 200 فريم على الأقل، وناخد الأكبر."],
+["How did you check the signs?","sign_check.py: push the robot forward by hand (ds must be +), turn it left (dθ must be +), hold a tag left of centre (β must be +). It sends no commands.","بنحرك الروبوت باليد ونتأكد إن الإشارات صح."],
+["What does replay.py print?","For each trial: r_mean, D_r, s_o, the estimates, the distances, dD and ds (K27), mean d² and the counts (K28). Then 'lock intact' from score.py if nothing changed since the lock.","بيطبع نتيجة كل تجربة، والـ score بيقول lock intact لو محدش غير حاجة."],
+["Can the code run without the robot?","Yes. kf_tags, the replay, scoring and figures only need Python, numpy, yaml and matplotlib. The ROS nodes need ROS 2 Jazzy and OpenCV.","أيوه، الفلتر والنتايج بيشتغلوا على أي لابتوب."],
+["What is passes in run()?","How many times to feed the same readings. The sheet's worked example runs them again and again (1, 10, 100). For the real trials we use passes = 1.","عدد مرات تكرار القراءات. في التجارب الحقيقية مرة واحدة."]
+];
+document.getElementById("qa").innerHTML=QA.map(([q,a,ar])=>`<details class="qa"><summary>${q}</summary><div class="a"><p>${a}</p><div class="ar">${ar}</div></div></details>`).join("");
+const bA=document.getElementById("bAr"),bE=document.getElementById("bEn");
+function lang(en){document.body.classList.toggle("en",en);bE.classList.toggle("on",en);bA.classList.toggle("on",!en);try{localStorage.setItem("p5lang",en?"en":"ar")}catch(e){}}
+bA.onclick=()=>lang(false);bE.onclick=()=>lang(true);
+try{if(localStorage.getItem("p5lang")==="en")lang(true)}catch(e){}
+</script>
+</body>
+</html>
