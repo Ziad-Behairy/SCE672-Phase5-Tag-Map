@@ -104,22 +104,23 @@ Final values to quote: σD 11.5 mm (started at 14.3), σs 5.8 mm (started at 9.5
 
 ## Slide 5: Q2, P, S and all the other variables (about 60 s)
 
-Four panels draw one after another. Read the caption under each.
+Four panels light up one after another. Each has a yellow **Theory** line: read it first, then point at the labels on the chart.
 
 **Say:**
-> "Here is every variable over the 80 bearings.
+> "For each variable, the yellow line is what theory says, and the chart shows the filter doing it.
 >
-> **State x, top left:** the error of each estimate. All four settle near the truth.
-> The odometry error in s was 12 millimetres. After the halfway bearings, it is about 4.
+> **State x, top left.** Each strip is the error of one state, with a band of plus or minus two sigma taken from P.
+> Theory says the error stays inside the band and the band shrinks.
+> The tags lock on at the first bearing. D and s only improve at halfway: the odometry error falls from 12 to 4 millimetres.
 >
-> **S, top right:** it starts huge because the tags are unknown, then falls to the camera noise R, 2.3 milliradians.
-> There is a small jump at halfway, where the geometry is new.
+> **S, top right.** Theory: S equals H P bar H transpose plus R, so as P shrinks, S falls to R.
+> It starts at 150 milliradians because my guess is loose, then sits on the camera noise, 2.3. Halfway gives a small bump: new geometry.
 >
-> **K, bottom left:** the gain is about 2 at the first bearing of each tag, so I trust the camera.
-> Then it decays, because each new frame adds less. At halfway the gains on D and s wake up.
+> **K, bottom left.** Theory: K equals P bar H transpose over S, so it shrinks as P shrinks.
+> It is about 2 at the first bearing, then each frame adds less. At halfway, D and s get a gain for the first time.
 >
-> **d², bottom right:** the surprise stays small and random. d squared averages 0.83; theory says about 1.
-> 3 of 80 readings crossed 3.84 and were rejected. That is close to the expected 5 percent."
+> **d squared, bottom right.** Theory: mean 1, and 5 percent above 3.84.
+> We get 0.83, and 3 of 80 rejected, where theory expects 4. So the noise values from calibration are honest."
 
 ---
 
