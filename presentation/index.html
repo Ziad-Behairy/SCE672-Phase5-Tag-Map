@@ -36,6 +36,13 @@ h2{font-size:44px;font-weight:800;letter-spacing:-.8px;line-height:1.12;margin-t
 .vp{padding:10px 16px;opacity:.25;transition:opacity .5s}
 .vp.on{opacity:1}
 .vcap{font-size:18px;line-height:1.4;color:#dbe4f2;margin-top:2px}
+.vgrid{left:80px;top:162px;width:1440px;display:grid;grid-template-rows:auto auto;gap:12px}
+.vrow{display:grid;grid-template-columns:790px 1fr;gap:26px;align-items:center;padding:10px 22px 10px 12px}
+.vside h3{font-size:24px;font-weight:800;margin-bottom:10px;color:#fff}
+.vside p{font-size:18px;line-height:1.42;color:#dbe4f2;margin-top:8px}
+.vside .th{color:#fbbf24;font-weight:600}
+.vside .lb{display:inline-block;min-width:74px;font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#93a3bd}
+.vside .th .lb{color:#fbbf24}
 .vcap b{color:#fff}
 .pt{display:flex;gap:16px;align-items:flex-start;font-size:22px;line-height:1.45;color:#dbe4f2}
 .pt b{color:#fff}
@@ -145,17 +152,30 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
   <div class="foot"><span>Simulated replay built from our real set-up · log scale · σ = square root of each diagonal entry of P</span><span class="pg"></span></div>
 </section>
 
-<!-- 5 VARIABLES -->
+<!-- 5 VARIABLES, page 1: x and S -->
 <section class="slide">
-  <div class="a"><span class="tag">Q2</span><span class="kick">Theory says what each variable should do. The filter does exactly that.</span></div>
+  <div class="a"><span class="tag">Q2</span><span class="kick">Part 1 of 2: the state x and the surprise size S</span></div>
   <h2 class="a" style="--d:.15s">What happens to P, S and all the other variables?</h2>
-  <div class="box" style="left:80px;top:170px;width:1440px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
-    <div class="panel vp" id="vp1"><svg id="v1" width="680" height="272"></svg><div class="vcap" id="c1"></div></div>
-    <div class="panel vp" id="vp2"><svg id="v2" width="680" height="272"></svg><div class="vcap" id="c2"></div></div>
-    <div class="panel vp" id="vp3"><svg id="v3" width="680" height="272"></svg><div class="vcap" id="c3"></div></div>
-    <div class="panel vp" id="vp4"><svg id="v4" width="680" height="272"></svg><div class="vcap" id="c4"></div></div>
+  <div class="box vgrid">
+    <div class="panel vp vrow" id="vp1"><svg id="v1" viewBox="0 0 680 272" width="790" height="316"></svg>
+      <div class="vside"><h3>State x: how far each estimate is from the truth</h3><p><span class="lb">Shows</span>one strip per state (<b style="color:#a78bfa">D</b>, <b style="color:#34d399">s</b>, <b style="color:#38bdf8">y₂</b>, <b style="color:#fb923c">y₃</b>). Line = estimate minus truth. Shaded band = ±2σ, taken from P.</p><p class="th"><span class="lb">Theory</span>the error stays inside its band, and the band shrinks.</p><p id="c1"></p></div></div>
+    <div class="panel vp vrow" id="vp2"><svg id="v2" viewBox="0 0 680 272" width="790" height="316"></svg>
+      <div class="vside"><h3>S: how big the surprise should be</h3><p><span class="lb">Shows</span>√S for every <b style="color:#38bdf8">Tag 2</b> and <b style="color:#fb923c">Tag 3</b> bearing, in mrad, log scale. <b style='color:#fbbf24'>Gold dashed</b> = camera noise √R.</p><p class="th"><span class="lb">Theory</span>S = H P̄ Hᵀ + R, so as P shrinks, S falls to R.</p><p id="c2"></p></div></div>
   </div>
-  <div class="foot"><span>Simulated replay built from our real set-up (taped D = 1.900 m, taped tag spacing, calibrated noise)</span><span class="pg"></span></div>
+  <div class="foot"><span>Every chart: left to right are the 80 bearings, 40 at the start, then 40 at halfway (lighter area). Simulated replay of our real set-up.</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 VARIABLES, page 2: K and d2 -->
+<section class="slide">
+  <div class="a"><span class="tag">Q2</span><span class="kick">Part 2 of 2: the gain K and the gate d²</span></div>
+  <h2 class="a" style="--d:.15s">What happens to P, S and all the other variables?</h2>
+  <div class="box vgrid">
+    <div class="panel vp vrow" id="vp3"><svg id="v3" viewBox="0 0 680 272" width="790" height="316"></svg>
+      <div class="vside"><h3>K: how far one reading moves each state</h3><p><span class="lb">Shows</span>size of K, in metres per radian. <b style="color:#38bdf8">Tag 2</b> / <b style="color:#fb923c">Tag 3</b>: gain on the tag being read. <b style="color:#a78bfa">D</b> / <b style="color:#34d399">s</b>: gain on D and s.</p><p class="th"><span class="lb">Theory</span>K = P̄ Hᵀ / S, so it shrinks as P shrinks.</p><p id="c3"></p></div></div>
+    <div class="panel vp vrow" id="vp4"><svg id="v4" viewBox="0 0 680 272" width="790" height="316"></svg>
+      <div class="vside"><h3>d²: is each surprise believable?</h3><p><span class="lb">Shows</span>one bar per bearing, d² = e² / S. <b style='color:#f87171'>Red dashed</b> = gate 3.84, red bar = rejected. <b style='color:#34d399'>Green</b> = mean.</p><p class="th"><span class="lb">Theory</span>mean about 1, and 5 % of bars above 3.84.</p><p id="c4"></p></div></div>
+  </div>
+  <div class="foot"><span>Every chart: left to right are the 80 bearings, 40 at the start, then 40 at halfway (lighter area). Simulated replay of our real set-up.</span><span class="pg"></span></div>
 </section>
 
 <!-- 6 RESULTS -->
@@ -288,11 +308,10 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
 /* ------------------------------------------------ 5 variables: theory line + annotated chart, one panel at a time */
 (function(){const N=80,TR=[T.D,T.s,T.y2,T.y3],acc=ST.filter(q=>q.acc),md=acc.reduce((t,q)=>t+q.d2,0)/acc.length,rej=N-acc.length;
   const xAt=k=>k===0?KF.init.x0:ST[k-1].x, PAt=k=>k===0?KF.init.P0:ST[k-1].P;
-  const W=680,H=272,pl=52,pr=112,pt=60,pb=28,X=k=>pl+k/N*(W-pl-pr);
+  const W=680,H=272,pl=52,pr=112,pt=14,pb=28,X=k=>pl+k/N*(W-pl-pr);
   const T2=ST.map((q,k)=>[k+1,q]).filter(([k,q])=>q.tag===2),T3=ST.map((q,k)=>[k+1,q]).filter(([k,q])=>q.tag===3);
   const path=pts=>pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("");
-  function head(s,title,theory){el("text",{x:0,y:22,fill:C.ink,"font-size":21,"font-weight":800,text:title},s);
-    el("text",{x:0,y:48,fill:C.gold,"font-size":16,"font-weight":600,text:"Theory: "+theory},s);}
+  function head(){}
   function axes(s,Y,ticks,fmt){el("rect",{x:X(40),y:pt,width:X(80)-X(40),height:H-pt-pb,fill:"#ffffff0a"},s);
     ticks.forEach(v=>{el("line",{x1:pl,x2:X(80),y1:Y(v),y2:Y(v),stroke:C.grid},s);el("text",{x:pl-8,y:Y(v)+5,"text-anchor":"end",fill:C.dim,"font-size":13,text:fmt?fmt(v):v},s);});
     el("text",{x:X(20),y:H-8,"text-anchor":"middle",fill:C.mute,"font-size":14,"font-weight":600,text:"40 bearings at the start"},s);
@@ -317,7 +336,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
       const ef=1000*(xAt(N)[i]-TR[i]),sf=1000*Math.sqrt(PAt(N)[i][i]);
       el("text",{x:X(80)+10,y:yc+5,fill:c,"font-size":14,"font-weight":700,text:`${ef>=0?"+":""}${ef.toFixed(0)} ± ${(2*sf).toFixed(0)} mm`},o.L);});
     const ys=pt+rh*1.5,hh=rh/2-4;note(o.L,X(41),ys-(4.3/30)*hh,X(47),pt+rh*1+12,"s corrected: 12 → 4 mm",C.s);
-    $("#c1").innerHTML=`<b>We see:</b> tags lock on at once; σD and σs shrink only at halfway. The errors stay inside their bands.`;return o;}
+    $("#c1").innerHTML=`<span class="lb">We see</span>tags lock on at the first bearing. The D and s bands shrink only at halfway, and s is corrected from 12 to 4 mm. All errors stay inside their bands.`;return o;}
 
   /* 2 S */
   function p2(){const o=shell("v2");const y0=1.5,y1=300,Y=v=>pt+(Math.log10(y1)-Math.log10(Math.max(v,y0)))/(Math.log10(y1)-Math.log10(y0))*(H-pt-pb);
@@ -328,7 +347,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     note(o.L,X(1),Y(1000*Math.sqrt(ST[0].S)),X(6),Y(150)+4,"1st bearing: 150 (P̄ large)",C.ink);
     note(o.L,X(41),Y(1000*Math.sqrt(ST[40].S)),X(45),Y(40),"halfway: new geometry",C.ink);
     note(o.L,X(30),Y(1000*Math.sqrt(ST[29].S)),X(22),Y(12),"P̄ tiny, only R left",C.ink);
-    $("#c2").innerHTML=`<b>We see:</b> large while my guess is loose, then it sits on R.`;return o;}
+    $("#c2").innerHTML=`<span class="lb">We see</span>150 mrad at the first bearing, because my guess is loose. Then it sits on R = 2.3. A small bump at halfway: new geometry.`;return o;}
 
   /* 3 K */
   function p3(){const o=shell("v3");const Y=v=>pt+(2.2-v)/2.2*(H-pt-pb);head(o.s,"|K|: size of the Kalman gain (m per rad)","K = P̄ Hᵀ / S shrinks as P shrinks");axes(o.s,Y,[0,1,2],null);
@@ -338,7 +357,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     note(o.L,X(12),Y(Math.abs(ST[10].K[2])),X(13),Y(1.05),"each frame adds less",C.ink);
     note(o.L,X(41),Y(Math.abs(ST[40].K[0])),X(40)-8,Y(1.4),"halfway: D and s get a gain",C.D,"end");
     el("text",{x:X(80)+10,y:Y(.25),fill:C.t2,"font-size":14,"font-weight":700,text:"tags"},o.L);el("text",{x:X(80)+10,y:Y(.05),fill:C.D,"font-size":14,"font-weight":700,text:"D, s"},o.L);
-    $("#c3").innerHTML=`<b>We see:</b> big gain when unsure, small when sure.`;return o;}
+    $("#c3").innerHTML=`<span class="lb">We see</span>about 2 at the first bearing, so I trust the camera. Then each frame adds less. D and s get a gain only at halfway.`;return o;}
 
   /* 4 d2 */
   function p4(){const o=shell("v4");const Y=v=>pt+(8-Math.min(8,v))/8*(H-pt-pb);head(o.s,"Gate d² = e² / S for every bearing","d² has mean 1, and 5 % fall above 3.84");axes(o.s,Y,[0,1,3.84,6],v=>v===3.84?"3.84":v);
@@ -348,12 +367,14 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     el("text",{x:X(80)+10,y:Y(3.84)+5,fill:C.bad,"font-size":15,"font-weight":700,text:"gate"},o.L);
     el("text",{x:X(80)+10,y:Y(md)+5,fill:C.ok,"font-size":15,"font-weight":700,text:"mean "+md.toFixed(2)},o.L);
     const rk=ST.findIndex(q=>!q.acc);if(rk>=0)note(o.L,X(rk+1),Y(Math.min(7.6,ST[rk].d2)),X(rk+1)+16,Y(7.3),`${rej} of 80 rejected (red)`,C.bad);
-    $("#c4").innerHTML=`<b>We see:</b> mean <b>${md.toFixed(2)}</b> (theory about 0.8 to 1), ${rej} of 80 rejected (theory 4).`;return o;}
+    $("#c4").innerHTML=`<span class="lb">We see</span>mean <b>${md.toFixed(2)}</b> (theory about 0.8 to 1), and ${rej} of 80 rejected (theory 4). So the calibrated noise is honest.`;return o;}
 
   const builders=[p1,p2,p3,p4];
-  enter[4]=()=>{const ps=$$(".vp");ps.forEach(p=>p.classList.remove("on"));const os=builders.map(f=>f());
-    os.forEach((o,j)=>later(400+j*2300,()=>{ps[j].classList.add("on");tween(1600,u=>o.cr.setAttribute("width",pl+u*(X(80)-pl)+6),()=>{o.L.style.transition="opacity .5s";o.L.style.opacity=1;});}));};
-  notes[4]=`<p>For each variable, the yellow line is what theory says, and the chart shows that the filter does it.</p><p><b>State x.</b> Each strip is the error of one state with a band of plus or minus two sigma, taken from P. Theory says the error stays inside the band and the band shrinks. The tags lock on at the first bearing. D and s only improve at halfway: the odometry error falls from 12 to 4 mm.</p><p><b>S.</b> Theory: S equals H P bar H transpose plus R, so as P shrinks, S falls to R. It starts at 150 milliradians because my guess is loose, then sits on the camera noise, 2.3. Halfway gives a small bump: new geometry.</p><p><b>K.</b> Theory: K equals P bar H transpose over S, so it shrinks as P shrinks. It is about 2 at the first bearing, then each frame adds less. At halfway the gain on D and s wakes up.</p><p><b>d squared.</b> Theory: mean 1, and 5 percent above 3.84. We get ${md.toFixed(2)} and ${rej} of 80 rejected. So the noise values from calibration are honest.</p>`;
+  function play(ids){const ps=ids.map(j=>$("#vp"+j));ps.forEach(p=>p.classList.remove("on"));const os=ids.map(j=>builders[j-1]());
+    os.forEach((o,j)=>later(400+j*1800,()=>{ps[j].classList.add("on");tween(1600,u=>o.cr.setAttribute("width",pl+u*(X(80)-pl)+6),()=>{o.L.style.transition="opacity .5s";o.L.style.opacity=1;});}));}
+  enter[4]=()=>play([1,2]);enter[5]=()=>play([3,4]);
+  notes[4]=`<p>For each variable, the yellow line is what theory says, and the chart shows that the filter does it.</p><p><b>State x.</b> Each strip is the error of one state with a band of plus or minus two sigma, taken from P. Theory says the error stays inside the band and the band shrinks. The tags lock on at the first bearing. D and s only improve at halfway: the odometry error falls from 12 to 4 mm.</p><p><b>S.</b> Theory: S equals H P bar H transpose plus R, so as P shrinks, S falls to R. It starts at 150 milliradians because my guess is loose, then sits on the camera noise, 2.3. Halfway gives a small bump: new geometry.</p>`;
+  notes[5]=`<p><b>K.</b> Theory: K equals P bar H transpose over S, so it shrinks as P shrinks. It is about 2 at the first bearing, then each frame adds less. At halfway the gain on D and s wakes up.</p><p><b>d squared.</b> Theory: mean 1, and 5 percent above 3.84. We get ${md.toFixed(2)} and ${rej} of 80 rejected. So the noise values from calibration are honest.</p>`;
 })();
 
 /* ------------------------------------------------ 6 results, numbers count up */
@@ -369,8 +390,8 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
       <div style="margin-top:14px;font-size:14px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Signed error per trial (mm)</div>
       <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">${errs.map((e,t)=>`<div style="background:#0f1828;border:1px solid var(--line);border-radius:8px;padding:6px 0;text-align:center"><div style="font-size:12px;color:var(--dim)">T${t+1}</div><div style="font-size:17px;font-weight:700;color:${e>=0?C.t2:C.t3}">${e>=0?"+":""}${e.toFixed(1)}</div></div>`).join("")}</div>
       <div style="margin-top:8px;font-size:14px;color:var(--mute)">range ${Math.min(...errs).toFixed(1)} to ${Math.max(...errs).toFixed(1)} mm</div></div>`;}).join("");
-  enter[5]=()=>{$$(".cnt").forEach((e,j)=>{const v=+e.dataset.v;e.textContent="0.0";later(600+j*500,()=>tween(1400,u=>e.textContent=(u*v).toFixed(1)));});};
-  notes[5]="<p>Finally the application on the real robot. The same filter ran on five real trials, and the tape was measured only after the estimates were locked.</p><p>Tags 1 to 2: 457.3 against 454.0, mean absolute error 3.3 mm. Tags 1 to 3: 337.6 against 351.0, 13.4 mm. Tags 2 to 3: 794.9 against 801.0, 6.1 mm. That is 0.7 to 3.8 percent.</p><p>Each pair has the same sign in all five trials, so the error left is systematic, not noise: more frames would not remove it. Thank you.</p>";
+  enter[6]=()=>{$$(".cnt").forEach((e,j)=>{const v=+e.dataset.v;e.textContent="0.0";later(600+j*500,()=>tween(1400,u=>e.textContent=(u*v).toFixed(1)));});};
+  notes[6]="<p>Finally the application on the real robot. The same filter ran on five real trials, and the tape was measured only after the estimates were locked.</p><p>Tags 1 to 2: 457.3 against 454.0, mean absolute error 3.3 mm. Tags 1 to 3: 337.6 against 351.0, 13.4 mm. Tags 2 to 3: 794.9 against 801.0, 6.1 mm. That is 0.7 to 3.8 percent.</p><p>Each pair has the same sign in all five trials, so the error left is systematic, not noise: more frames would not remove it. Thank you.</p>";
 })();
 
 let started=false;

@@ -1,4 +1,4 @@
-# Presenter guide: SCE-672 Phase 5 (5 minutes, 6 slides)
+# Presenter guide: SCE-672 Phase 5 (5 minutes, 7 pages)
 
 Open `index.html` in Chrome. A start screen appears: click anywhere (or press any key) and the deck opens in full screen.
 If full screen ever fails, press **F**, click the ⛶ button at the bottom right, or press **F11**. The slide always scales to fit the screen.
@@ -102,7 +102,8 @@ Final values to quote: σD 11.5 mm (started at 14.3), σs 5.8 mm (started at 9.5
 
 ---
 
-## Slide 5: Q2, P, S and all the other variables (about 60 s)
+## Slides 5 and 6: Q2, P, S and all the other variables (about 60 s, two pages)
+Page 5 shows x and S. Page 6 shows K and d². Press the right arrow after you finish x and S.
 
 Four panels light up one after another. Each has a yellow **Theory** line: read it first, then point at the labels on the chart.
 
@@ -124,7 +125,7 @@ Four panels light up one after another. Each has a yellow **Theory** line: read 
 
 ---
 
-## Slide 6: Real results (about 40 s)
+## Slide 7: Real results (about 40 s)
 
 The numbers count up.
 
@@ -181,7 +182,7 @@ A: The mean d squared should be about 1. In the replay it is 0.83, and about 5 p
 A: Tag 1 is at (D, 0), Tag 2 at (D, y2), Tag 3 at (D, y3). So d12 is |y2|, d13 is |y3| and d23 is y2 minus y3.
 Their sigmas come from P with the same Jacobian.
 
-**Q: Slides 3 to 5 say "simulated replay". Why not real data?**
+**Q: Slides 3 to 6 say "simulated replay". Why not real data?**
 A: The replay uses my real arena: taped D, taped tag spacing and my calibrated noise values. It runs the exact same filter code.
 It lets me show every internal variable clearly, with a known truth to compare against. The real results are on the last slide, unchanged.
 

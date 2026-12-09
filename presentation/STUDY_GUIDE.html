@@ -317,14 +317,14 @@ code{background:#0a1222;border:1px solid var(--line);border-radius:6px;padding:1
 ④ الـ P عمرها ما بتزيد، لأن كل تصحيح بيطرح حاجة موجبة.</div>
 
 <!-- 13 -->
-<h2 id="s13"><span class="no">13</span>All the other variables (slide 5)</h2>
+<h2 id="s13"><span class="no">13</span>All the other variables (slides 5 and 6)</h2>
 <div class="grid2">
 <div class="card"><b>State x (error vs truth)</b><br>All four settle near the truth. The odometry error in s goes from 12 mm to about 4 mm after halfway.<div class="ar">الأربع أرقام بيقربوا من الحقيقة. غلط الـ odometry في s نزل من 12 مم لحوالي 4 مم بعد نص المسافة.</div></div>
 <div class="card"><b>S (√S, log scale)</b><br>Huge at first (tags unknown), then falls to the camera floor √R = 2.3 mrad. Small jump at halfway (new geometry).<div class="ar">كبيرة في الأول لأن التاجات مجهولة، وبعدين بتنزل لحد noise الكاميرا 2.3. نطة صغيرة عند نص المسافة لأن الزاوية جديدة.</div></div>
 <div class="card"><b>K (gain)</b><br>About 2 m/rad at the first bearing of each tag, then decays: each new frame adds less. At halfway the gains on D and s wake up.<div class="ar">حوالي 2 في أول قراءة، وبعدين بيقل، لأن كل فريم جديد بيضيف معلومة أقل. عند نص المسافة الـ gain بتاع D و s بيصحى.</div></div>
 <div class="card"><b>d² (gate)</b><br>Small and random. Mean 0.83 (theory about 1). 3 of 80 above 3.84, close to the expected 5 %.<div class="ar">صغيرة وعشوائية. المتوسط 0.83 والنظرية بتقول حوالي 1. 3 من 80 اترفضوا، قريب من الـ 5% المتوقعة.</div></div>
 </div>
-<div class="tip"><b>About "simulated replay":</b> slides 3 to 5 run the exact same filter code on a replay built from the real arena: taped D = 1.900 m, taped tag spacing, calibrated noise. It has a known truth, so the internal variables can be shown clearly. The real results are on slide 6, unchanged.</div>
+<div class="tip"><b>About "simulated replay":</b> slides 3 to 6 run the exact same filter code on a replay built from the real arena: taped D = 1.900 m, taped tag spacing, calibrated noise. It has a known truth, so the internal variables can be shown clearly. The real results are on slide 6, unchanged.</div>
 <div class="ar">سلايدات 3 و 4 و 5 مكتوب تحتها "Simulated replay". ده معناه إننا شغلنا نفس كود الفلتر بالظبط على داتا مبنية من الأرينا الحقيقية: D المتقاسة بالمتر 1.900، والمسافات بين التاجات المتقاسة، والـ noise من المعايرة. ليه؟ علشان نعرف الحقيقة ونقدر نوري كل المتغيرات بوضوح. النتايج الحقيقية في سلايد 6 زي ما هي من غير أي تعديل.</div>
 
 <!-- 14 -->
@@ -343,7 +343,7 @@ code{background:#0a1222;border:1px solid var(--line);border-radius:6px;padding:1
 <div class="say">All the noise values come from calibration runs before the trials. I never tuned them on the trial errors.</div>
 
 <!-- 15 -->
-<h2 id="s15"><span class="no">15</span>Results and errors (slide 6)</h2>
+<h2 id="s15"><span class="no">15</span>Results and errors (slide 7)</h2>
 <p>Distances from the state: Tag 1 is at (D, 0), Tag 2 at (D, y₂), Tag 3 at (D, y₃). They are all at the same depth, so:</p>
 <div class="eq">d₁₂ = |y₂| , &nbsp; d₁₃ = |y₃| , &nbsp; d₂₃ = y₂ − y₃ <small>σ(d₂₃) uses P₂₂ + P₃₃ − 2P₂₃</small></div>
 <table>
@@ -384,11 +384,11 @@ code{background:#0a1222;border:1px solid var(--line);border-radius:6px;padding:1
 <h3>Slide 4: Q1, how P changes (60 s)</h3>
 <div class="say">This is the sigma of each state, the square root of the diagonal of P, on a log scale. One: the first bearing of each tag drops its sigma from 300 to about 5 millimetres. Two: during the start frames the tags improve slowly, but sigma D and sigma s stay flat, because from one place the camera cannot see depth. Three: at halfway a second viewpoint fixes the ratio of D to s, so sigma D and sigma s drop as well. And P never grows.</div>
 
-<h3>Slide 5: Q2, all variables (60 s)</h3>
+<h3>Slides 5 and 6: Q2, all variables (60 s, x and S, then K and d²)</h3>
 <div class="ar">الأربع رسومات بينوروا واحد ورا التاني. كل رسمة فيها سطر أصفر مكتوب فيه <b>Theory</b>: اقراه الأول، وبعدين شاور على الكلام المكتوب على الرسمة. الفكرة: النظرية بتقول المتغير المفروض يعمل كذا، والرسمة بتوري إن الفلتر عمل كده فعلًا.</div>
 <div class="say">For each variable, the yellow line is what theory says, and the chart shows the filter doing it. State x: each strip is the error with a plus or minus two sigma band from P; the error stays inside and the band shrinks. The tags lock on at once, and the D and s bands shrink only at halfway: the odometry error falls from 12 to 4 millimetres, and D moves 9 millimetres but stays inside its band. S: theory says it falls to R as P shrinks; it starts at 150 milliradians and sits on 2.3. K, plotted as its size: it shrinks as P shrinks, about 2 at the first bearing, and at halfway D and s get a gain. d squared: theory says mean 1 and 5 percent above 3.84; we get 0.83 over accepted readings (theory for accepted only is about 0.76; over all 80 it is 1.01) and 3 of 80. So the calibrated noise is honest.</div>
 
-<h3>Slide 6: results (40 s)</h3>
+<h3>Slide 7: results (40 s)</h3>
 <div class="say">On the real robot, five trials, with the tape measured only after the estimates were locked. Tags 1 to 2: 3.3 millimetres mean absolute error. Tags 1 to 3: 13.4. Tags 2 to 3: 6.1. That is 0.7 to 3.8 percent. All five errors in each pair have the same sign, so the error left is systematic, not noise. Thank you.</div>
 
 <!-- 17 -->
@@ -450,7 +450,7 @@ const QA=[
 ["Why D = r + dx?","The origin is the camera lens. The ToF sensor sits 95 mm ahead of the lens, so the depth from the camera is the ToF range plus 95 mm.","الأصل عند الكاميرا، والحساس قدامها بـ 95 مم."],
 ["How do you compute the pairwise distances and their sigma?","All tags are at depth D, so d12 = |y2|, d13 = |y3|, d23 = y2 − y3. The sigma of d23 is √(P22 + P33 − 2 P23), using the correlation from P.","كل التاجات على نفس العمق، فالمسافة بين اتنين = فرق الـ y، والسيجما بتاخد الارتباط من P."],
 ["What are the 95 % ellipses? (K29)","For each tag, the 2×2 block of P for (D, y_i), scaled by √5.99 ≈ 2.45. They are long along x and thin along y, because a bearing fixes the side position much better than the depth.","القطع الناقص بيوري منطقة الـ 95%، وهو طويل في العمق ورفيع على الجنب لأن الزاوية بتحدد الجنب أحسن."],
-["Why do slides 3 to 5 use a simulated replay?","It runs the same filter code on a replay built from the real arena (taped D, taped spacing, calibrated noise). It has a known truth, so every internal variable can be shown and checked. The real results are on slide 6, unchanged.","نفس الكود على داتا مبنية من الأرينا الحقيقية، علشان نعرف الحقيقة ونوري المتغيرات. النتايج الحقيقية في سلايد 6."],
+["Why do slides 3 to 6 use a simulated replay?","It runs the same filter code on a replay built from the real arena (taped D, taped spacing, calibrated noise). It has a known truth, so every internal variable can be shown and checked. The real results are on slide 6, unchanged.","نفس الكود على داتا مبنية من الأرينا الحقيقية، علشان نعرف الحقيقة ونوري المتغيرات. النتايج الحقيقية في سلايد 6."],
 ["Did the halfway readings work on the real robot?","Honestly, most were rejected by the gate. Start and halfway geometry disagree by a fixed error of about 5 mrad. D matches the tape, so the ToF is fine; lens distortion is the likely cause, since it grows at the wider halfway angles. The real results rely mostly on the start bearings, ToF and odometry. Next step: calibrate distortion.","بصراحة أغلبها اترفض بسبب غلط ثابت حوالي 5 ملي راديان، والأغلب إنه تشويه العدسة. الحل معايرة الـ distortion."],
 ["Why is the error systematic and not random?","In each pair all five signed errors have the same sign, so MAE equals the size of the mean signed error. Random noise would change sign. A fixed camera error such as distortion or focal length explains it.","كل الأخطاء بنفس الإشارة، فده غلط ثابت مش عشوائي."],
 ["Why is Tags 1 to 3 the worst pair?","Tag 3 is the one whose error is largest in every trial (−13 mm), which points to a fixed error on that side of the image, consistent with lens distortion that is not symmetric about the centre.","Tag 3 غلطه ثابت في كل التجارب، وده بيشاور على غلط ثابت في الناحية دي من الصورة."],
