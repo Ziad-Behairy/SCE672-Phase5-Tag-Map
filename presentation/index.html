@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phase 5 — Inside the Kalman Filter</title>
+<meta name="claude:search" content="A seven-slide interactive class talk on a Kalman filter that maps three AprilTags from one range, odometry and camera bearings. Step through predict and correct, scrub the covariance P, the innovation, its variance S, the gain K and the d-squared gate on animated dark charts. Like a 3Blue1Brown-style explainer deck.">
 <style>
 :root{
   --bg:#0b0f17; --panel:#121826; --line:#243047; --ink:#e8edf6; --mute:#8a97ad; --dim:#56627a;
@@ -227,7 +228,7 @@ addEventListener("keydown",e=>{
   else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();prev();}
   else if(e.key==="n"||e.key==="N")$("#notes").classList.toggle("on");
   else if(e.key==="t"||e.key==="T"){const t=$("#timer");t.style.display=t.style.display==="block"?"none":"block";t0=performance.now();}
-  else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
 });
 setInterval(()=>{if(t0===null)return;const s=Math.floor((performance.now()-t0)/1000);const t=$("#timer");t.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");t.style.color=s>300?C.bad:s>240?C.gold:C.mute;},500);
 
