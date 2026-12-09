@@ -3,338 +3,337 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phase 5 — Kalman Filter Tag Map</title>
-<meta name="claude:search" content="An eight-slide class presentation explaining a Kalman filter that maps three AprilTags from one range, odometry and camera bearings. Clean white slides answer: what the arena is, how prediction and correction work, how the covariance P shrinks, and what S, K, e and d-squared do, ending with the real trial results. Step through with the arrow keys.">
+<title>Phase 5 Kalman Filter Tag Map</title>
+<meta name="claude:search" content="A six-slide animated class presentation on a Kalman filter that maps three AprilTags with a RoboMaster EP robot. It shows the project purpose, the real arena with a 3D replay and camera views, how prediction and correction work, how the covariance P shrinks, plots of S, K, the state and the gate, and the real trial results. Dark, self-playing slides.">
 <style>
-/* VOICE: calm, academic, confident — one idea per slide.
-   IDEA: a printed engineering report page, revealed one line at a time.
-   PICTURE: one clean diagram or one simple chart per slide.
-   COLOUR and TYPE: white, deep navy ink, one blue accent, tag colours only where tags appear; system sans.
-   LAYOUT: 1600x900 stage, title top-left, picture left, three short points right. */
-:root{--bg:#ffffff;--ink:#0f1b33;--mute:#5b6780;--soft:#eef2f8;--line:#d9e0ec;--acc:#1f5fd1;
-  --D:#7c3aed;--s:#059669;--t1:#334155;--t2:#0284c7;--t3:#ea580c;--ok:#059669;--bad:#dc2626}
+/* VOICE: confident lab talk, plain sentences a student can read aloud.
+   IDEA: the same dark look as the project video, a live instrument panel.
+   PICTURE: real arena footage and photos, then charts that draw themselves.
+   COLOUR and TYPE: deep navy, white text, one blue accent, fixed colours per quantity; system sans.
+   LAYOUT: 1600x900 stage, question tag and title top-left, picture left, short reading text right. */
+:root{--bg:#0a0f1a;--panel:#111a2b;--line:#22304a;--ink:#eef3fb;--mute:#93a3bd;--dim:#5d6c86;--acc:#4f8cff;
+  --D:#a78bfa;--s:#34d399;--t1:#e2e8f0;--t2:#38bdf8;--t3:#fb923c;--ok:#34d399;--bad:#f87171;--gold:#fbbf24}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;background:#e9edf4;overflow:hidden;color:var(--ink);
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);
   font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
-#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--bg);overflow:hidden;
-  transform-origin:center;box-shadow:0 10px 40px rgba(15,27,51,.15)}
-.slide{position:absolute;inset:0;padding:64px 88px;opacity:0;pointer-events:none;transition:opacity .45s}
-.slide.on{opacity:1;pointer-events:auto}
-.top{display:flex;align-items:baseline;gap:18px;margin-bottom:8px}
-.qn{font-size:18px;font-weight:700;color:#fff;background:var(--acc);border-radius:8px;padding:4px 12px}
-.sec{font-size:18px;font-weight:600;color:var(--acc)}
-h1{font-size:64px;font-weight:800;letter-spacing:-1.5px;line-height:1.08}
-h2{font-size:46px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
-.lead{font-size:24px;color:var(--mute);margin-top:12px;max-width:1300px;line-height:1.4}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:radial-gradient(1200px 700px at 80% 0%,#13213a 0%,var(--bg) 60%);overflow:hidden;transform-origin:center}
+.slide{position:absolute;inset:0;padding:58px 80px;visibility:hidden}
+.slide.on{visibility:visible}
+.tag{display:inline-block;font-size:16px;font-weight:700;color:#fff;background:var(--acc);border-radius:7px;padding:4px 11px;margin-right:12px;vertical-align:middle}
+.kick{font-size:17px;font-weight:600;color:var(--acc);vertical-align:middle}
+h1{font-size:62px;font-weight:800;letter-spacing:-1.4px;line-height:1.06}
+h2{font-size:44px;font-weight:800;letter-spacing:-.8px;line-height:1.12;margin-top:12px}
 .m{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-style:italic}
-.rule{position:absolute;left:88px;right:88px;bottom:46px;border-top:1px solid var(--line)}
-.foot{position:absolute;left:88px;right:88px;bottom:16px;display:flex;justify-content:space-between;font-size:14px;color:#94a0b5}
-.note{position:absolute;left:88px;bottom:58px;font-size:14px;color:#94a0b5}
-.r{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s}
-.r.show{opacity:1;transform:none}
-.pts{display:flex;flex-direction:column;gap:22px}
-.pt{display:flex;gap:16px;align-items:flex-start;font-size:24px;line-height:1.4}
-.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--acc);font-weight:800;font-size:19px;display:grid;place-items:center;margin-top:1px}
-.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px 26px}
-.cardS{background:var(--soft);border-radius:18px;padding:22px 26px}
-.lab{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:.3px}
-.big{font-size:52px;font-weight:800;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}
-.eqn{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:32px}
 .box{position:absolute}
+.panel{background:rgba(17,26,43,.85);border:1px solid var(--line);border-radius:18px}
+.lab{font-size:14px;font-weight:700;color:var(--mute);letter-spacing:1.2px;text-transform:uppercase}
+.read{font-size:23px;line-height:1.5;color:#dbe4f2}
+.read b{color:#fff}
+.pt{display:flex;gap:16px;align-items:flex-start;font-size:22px;line-height:1.45;color:#dbe4f2}
+.pt b{color:#fff}
+.n{flex:none;width:34px;height:34px;border-radius:50%;background:#1b2a46;color:var(--acc);font-weight:800;font-size:17px;display:grid;place-items:center;margin-top:1px}
+.foot{position:absolute;left:80px;right:80px;bottom:20px;display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
+.src{position:absolute;left:80px;bottom:46px;font-size:14px;color:var(--dim)}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:28px;color:#fff}
+.eqn{font-family:Inter,system-ui,sans-serif;font-size:16px;color:var(--mute);margin-left:10px;font-style:normal}
+.big{font-size:54px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+video,img{display:block}
 svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
-table{border-collapse:collapse;width:100%;font-size:23px}td[style*="text-align:left"]{white-space:normal}
-th{font-size:15px;color:var(--mute);font-weight:600;text-align:right;padding:10px 14px;border-bottom:2px solid var(--line)}
-td{padding:22px 14px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left}
-.down{color:var(--ok);font-weight:700}
-.cm2{font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:15px;color:var(--mute);margin-left:6px}
-#notes{position:fixed;right:0;top:0;bottom:0;width:440px;background:#0f1b33f2;color:#e5ebf5;padding:26px;font-size:18px;line-height:1.55;
-  transform:translateX(100%);transition:transform .3s;z-index:9;overflow:auto}
-#notes.on{transform:none}#notes h4{font-size:13px;letter-spacing:2px;color:#94a0b5;margin-bottom:12px}
+/* automatic entrance: every .a element fades up after its own delay (--d) when its slide opens */
+.a{opacity:0;transform:translateY(16px)}
+.slide.on .a{animation:up .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on .a{animation-duration:.01s}}
+#notes{position:fixed;right:0;top:0;bottom:0;width:440px;background:#060a12f2;border-left:1px solid var(--line);color:#dbe4f2;padding:26px;font-size:18px;line-height:1.55;transform:translateX(100%);transition:transform .3s;z-index:9;overflow:auto}
+#notes.on{transform:none}#notes h4{font-size:13px;letter-spacing:2px;color:var(--mute);margin-bottom:12px}
+#nav{position:fixed;right:16px;bottom:12px;z-index:8;display:flex;gap:6px}
+#nav button{background:#111a2bcc;border:1px solid var(--line);color:var(--mute);border-radius:8px;width:38px;height:32px;font-size:16px;cursor:pointer}
+#prog{position:absolute;left:0;bottom:0;height:4px;background:var(--acc);transition:width .5s}
 </style>
 </head>
 <body>
 <div id="stage">
 
-<!-- 1 TITLE -->
-<section class="slide" data-steps="0">
-  <div style="position:absolute;left:0;top:0;bottom:0;width:22px;background:var(--acc)"></div>
-  <div style="position:absolute;left:120px;top:170px;width:900px">
-    <div class="sec">SCE-672 · Project Phase 5 · KFUPM</div>
-    <h1 style="margin-top:18px">Mapping three tags<br>with a Kalman filter</h1>
-    <div class="lead" style="margin-top:24px">One range, one odometry figure and camera bearings → the distances between three tags, to a few millimetres.</div>
-    <div style="margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;font-size:20px;max-width:760px">
-      <div><b style="color:var(--acc)">Q4</b> What is the arena?</div><div><b style="color:var(--acc)">Q3</b> How are prediction and correction done?</div>
-      <div><b style="color:var(--acc)">Q1</b> How is P changing?</div><div><b style="color:var(--acc)">Q2</b> What happens to S and the other variables?</div></div>
-    <div style="margin-top:46px;font-size:22px"><b>Ziad Aboelkhir</b><span style="color:var(--mute)"> · Prof. Aamer Iqbal Bhatti</span></div>
-    <div style="font-size:18px;color:var(--mute);margin-top:6px">RoboMaster EP · ROS 2 Jazzy</div>
+<!-- 1 PURPOSE -->
+<section class="slide">
+  <div class="box a" style="--d:.1s;right:0;top:0;width:900px;height:640px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);mask-composite:intersect"><video style="width:1138px;height:640px;object-fit:cover;object-position:top;margin-left:-238px" muted loop playsinline><source src="media/intro.webm" type="video/webm"><source src="media/intro.mp4" type="video/mp4"></video></div>
+  <div class="box" style="left:96px;top:120px;width:860px">
+    <div class="a" style="--d:.2s"><span class="kick">SCE-672 Advanced Robotics · Project Phase 5 · KFUPM</span></div>
+    <h1 class="a" style="--d:.4s;margin-top:16px">Mapping three tags<br>from one range</h1>
+    <div class="panel a" style="--d:.9s;margin-top:34px;padding:22px 26px">
+      <div class="lab" style="color:var(--acc)">Purpose of the project</div>
+      <div class="read" style="margin-top:8px">Find where <b>three fixed tags</b> are and the <b>distances between them</b>, using a RoboMaster EP with only <b>one ToF range</b>, <b>one odometry reading</b> and <b>camera bearings</b>, combined by a <b>Kalman filter</b>.</div>
+    </div>
+    <div class="a" style="--d:1.4s;margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;font-size:20px;color:#dbe4f2">
+      <div><span class="tag">Q4</span>What is the arena?</div><div><span class="tag">Q3</span>Prediction and correction</div>
+      <div><span class="tag">Q1</span>How is P changing?</div><div><span class="tag">Q2</span>P, S and all variables</div>
+    </div>
+    <div class="a" style="--d:1.8s;margin-top:44px;font-size:21px"><b>Ziad Aboelkhir</b><span style="color:var(--mute)"> · Prof. Aamer Iqbal Bhatti</span></div>
   </div>
-  <svg class="box" style="right:90px;top:200px" width="520" height="500" id="tSvg"></svg>
 </section>
 
 <!-- 2 ARENA -->
-<section class="slide" data-steps="3">
-  <div class="top"><span class="qn">Q4</span><span class="sec">The arena</span></div>
-  <h2>What is the arena?</h2>
-  <svg class="box" style="left:70px;top:200px" width="980" height="600" id="arena"></svg>
-  <div class="box pts" style="left:1090px;top:230px;width:430px">
-    <div class="pt r" data-r="1"><span class="num">1</span><span><b>Start at (0, 0)</b> facing Tag 1. Read the bearings of all three tags and the <b>ToF range</b> once: <span class="m">D = r + dx</span>.</span></div>
-    <div class="pt r" data-r="2"><span class="num">2</span><span><b>Drive straight</b> half way on odometry: <span class="m">s</span> ≈ 0.95 m.</span></div>
-    <div class="pt r" data-r="3"><span class="num">3</span><span><b>Look again.</b> Same tags, wider angles. Two views fix where the tags are.</span></div>
+<section class="slide">
+  <div class="a"><span class="tag">Q4</span><span class="kick">The arena</span></div>
+  <h2 class="a" style="--d:.15s">What is the arena?</h2>
+  <div class="box a" style="--d:.3s;left:80px;top:176px;width:368px">
+    <img src="media/setup.jpg" style="width:368px;height:620px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block">
+    <div style="font-size:15px;color:var(--mute);margin-top:8px">The real arena, photographed from behind the robot</div>
   </div>
-  <div class="rule"></div><div class="foot"><span>Frame: origin = camera at start · +x through Tag 1 · +y to the left</span><span class="pg"></span></div>
+  <div class="box panel a" style="--d:.9s;left:476px;top:176px;width:640px;height:360px;overflow:hidden;padding:0">
+    <video id="arenaVid" style="width:640px;height:360px;object-fit:cover;display:block" muted loop playsinline><source src="media/arena.webm" type="video/webm"><source src="media/arena.mp4" type="video/mp4"></video>
+  </div>
+  <div class="box a" style="--d:.9s;left:476px;top:544px;width:640px;font-size:15px;color:var(--mute)">3D replay of a real trial from the logged odometry: one ToF range to the tag line, then a straight drive of half the distance.</div>
+  <div class="box a" style="--d:1.6s;left:476px;top:600px;width:640px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div><img src="media/view_start.jpg" style="width:314px;border-radius:10px;border:1px solid var(--line);display:block"><div style="font-size:15px;color:var(--mute);margin-top:6px">Robot camera at the <b style="color:#fff">start</b></div></div>
+    <div><img src="media/view_half.jpg" style="width:314px;border-radius:10px;border:1px solid var(--line);display:block"><div style="font-size:15px;color:var(--mute);margin-top:6px">At <b style="color:#fff">halfway</b>: same tags, wider angles</div></div>
+  </div>
+  <div class="box" style="left:1144px;top:176px;width:376px;display:flex;flex-direction:column;gap:14px">
+    <div class="panel a" style="--d:2.2s;padding:14px 18px"><div class="lab">Layout</div>
+      <div class="read" style="font-size:18px;margin-top:4px">Robot starts at <b>(0, 0)</b> facing Tag 1. Three tags on <b>one flat board</b>, square to the path.</div></div>
+    <div class="panel a" style="--d:2.7s;padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px">
+      <div><div class="lab">Depth D</div><div style="font-size:27px;font-weight:800;color:var(--D)">1.90 m</div><div style="font-size:14px;color:var(--mute)">ToF, tape 1.900 m</div></div>
+      <div><div class="lab">Drive s</div><div style="font-size:27px;font-weight:800;color:var(--s)">0.95 m</div><div style="font-size:14px;color:var(--mute)">odometry, D / 2</div></div>
+      <div><div class="lab">Tag 2 (left)</div><div style="font-size:27px;font-weight:800;color:var(--t2)">+454 mm</div></div>
+      <div><div class="lab">Tag 3 (right)</div><div style="font-size:27px;font-weight:800;color:var(--t3)">-351 mm</div></div>
+    </div>
+    <div class="panel a" style="--d:3.2s;padding:14px 18px"><div class="lab">Frame and reference</div>
+      <div class="read" style="font-size:17px;margin-top:4px">Origin is the <b>camera</b> at the start. +x points through Tag 1, +y to the left. Each tag is its <b>centre</b>. The ToF sits 95 mm ahead of the lens, so D = r + dx.</div></div>
+    <div class="panel a" style="--d:3.7s;padding:14px 18px"><div class="lab">State to estimate</div>
+      <div class="read" style="font-size:17px;margin-top:4px">x = (D, s, y<sub>2</sub>, y<sub>3</sub>). Tag 1 is at (D, 0), so it needs no state.</div></div>
+  </div>
+  <div class="foot"><span>Same tags seen from two places: that geometry is what the filter uses</span><span class="pg"></span></div>
 </section>
 
-<!-- 3 THEORY: PREDICT + CORRECT -->
-<section class="slide" data-steps="3">
-  <div class="top"><span class="qn">Q3</span><span class="sec">Theory</span></div>
-  <h2>How are prediction and correction done?</h2>
-  <div class="box card r" data-r="1" style="left:88px;top:190px;width:460px;height:560px">
-    <div class="lab">MODEL</div>
-    <div class="eqn" style="font-size:26px;line-height:1.7;margin-top:8px">
-      State&nbsp; <i>x</i> = [<i style="color:var(--D)">D</i>, <i style="color:var(--s)">s</i>, <i style="color:var(--t2)">y</i>₂, <i style="color:var(--t3)">y</i>₃]ᵀ<br>
-      Reading&nbsp; <i>z</i> = β<sub><i>i</i></sub> − β₁<br>
-      Expected&nbsp; <i>h</i> = atan2(<i>y<sub>i</sub></i>, <i>a</i>)<br>
-      <span style="font-size:22px"><i>a</i> = <i>D</i> at start, <i>a</i> = <i>D</i> − <i>s</i> at halfway</span></div>
-    <div style="font-size:19px;color:var(--mute);margin-top:18px;line-height:1.5">
-      Start: <i>P</i> = diag(σ<sub>r</sub>², σ<sub>s</sub>², 0.3², 0.3²)<br>σ<sub>r</sub> = 14 mm (ToF), σ<sub>s</sub> = 9.5 mm (odometry), tags unknown (300 mm).<br><br>
-      <i>R</i> = σ<sub>rel</sub>² , σ<sub>rel</sub> = 2.3 mrad (camera, calibrated)</div>
+<!-- 3 PREDICT AND CORRECT -->
+<section class="slide">
+  <div class="a"><span class="tag">Q3</span><span class="kick">The loop, run 80 times (40 bearings at start, 40 at halfway)</span></div>
+  <h2 class="a" style="--d:.15s">How are prediction and correction done?</h2>
+  <div class="box panel a" style="--d:.4s;left:80px;top:182px;width:640px;padding:20px 26px;border-left:5px solid var(--acc)">
+    <div class="lab" style="color:var(--acc)">1 · Predict</div>
+    <div class="eq" style="margin-top:8px">x̄ = x ,&nbsp;&nbsp; P̄ = P</div>
+    <div class="read" style="font-size:20px;margin-top:6px">The tags do not move, so there is <b>no motion model and Q = 0</b>. The belief is carried forward unchanged.</div>
   </div>
-  <div class="box card r" data-r="2" style="left:576px;top:190px;width:430px;height:560px;border-top:6px solid var(--acc)">
-    <div class="lab" style="color:var(--acc)">1 · PREDICT</div>
-    <div class="eqn" style="font-size:34px;margin:18px 0">x̄ = x<br>P̄ = P</div>
-    <div style="font-size:21px;line-height:1.5">The tags are fixed on the board — nothing moves between frames, so there is <b>no motion model and Q = 0</b>.<br><br>The belief is carried over unchanged; only a measurement can change it.</div>
-  </div>
-  <div class="box card r" data-r="3" style="left:1034px;top:190px;width:478px;height:560px;border-top:6px solid var(--ok)">
-    <div class="lab" style="color:var(--ok)">2 · CORRECT (one bearing at a time)</div>
-    <div class="eqn" style="font-size:25px;line-height:1.75;margin-top:12px">
-      <i>e</i> = <i>z</i> − <i>h</i> <span class="cm2">innovation</span><br>
-      <i>g</i> = <i>P̄ H</i>ᵀ,&nbsp; <i>S</i> = <i>H g</i> + <i>R</i> <span class="cm2">its variance</span><br>
-      <i>d</i>² = <i>e</i>² / <i>S</i> &lt; 3.84 <span class="cm2">gate</span><br>
-      <i>K</i> = <i>g</i> / <i>S</i> <span class="cm2">gain</span><br>
-      <i>x</i> = <i>x̄</i> + <i>K e</i><br>
-      <i>P</i> = <i>P̄</i> − <i>g g</i>ᵀ / <i>S</i></div>
-    <div style="font-size:18px;color:var(--mute);margin-top:10px">S is a number → divide, never invert a matrix.</div>
-  </div>
-  <div class="rule"></div><div class="foot"><span>Sheet steps K6–K24 · H = ∂h/∂x (one row)</span><span class="pg"></span></div>
-</section>
-
-<!-- 5 CORRECTION -->
-<section class="slide" data-steps="4">
-  <div class="top"><span class="qn">Q3</span><span class="sec">Applied</span></div>
-  <h2>One correction, with numbers</h2>
-  <div class="box" style="left:88px;top:200px;width:700px;display:flex;flex-direction:column;gap:16px" id="corr"></div>
-  <svg class="box" style="left:830px;top:200px" width="690" height="520" id="bell"></svg>
-  <div class="note">Worked example: the first reading of Tag 2 (simulated trial built from our real set-up)</div>
-  <div class="rule"></div><div class="foot"><span>Sheet steps K13–K23 · one division by a number, no matrix inverse</span><span class="pg"></span></div>
-</section>
-
-<!-- 6 HOW P CHANGES -->
-<section class="slide" data-steps="3">
-  <div class="top"><span class="qn">Q1</span><span class="sec">Covariance</span></div>
-  <h2>How is P changing?</h2>
-  <svg class="box" style="left:70px;top:190px" width="900" height="560" id="pChart"></svg>
-  <div class="box pts" style="left:1010px;top:210px;width:510px">
-    <div class="pt r" data-r="1"><span class="num">1</span><span><b>First bearing:</b> σ of each tag falls from <b>300 mm to ~5 mm</b> — the camera is far better than our guess.</span></div>
-    <div class="pt r" data-r="2"><span class="num">2</span><span><b>Start frames:</b> σ<sub>D</sub>, σ<sub>s</sub> stay flat — one view cannot see depth.</span></div>
-    <div class="pt r" data-r="3"><span class="num">3</span><span><b>Halfway frames:</b> the second view makes depth visible — σ<sub>D</sub> and σ<sub>s</sub> drop too. <b>P only shrinks.</b></span></div>
-  </div>
-  <div class="note">Simulated trial built from our real set-up (taped D = 1.900 m, calibrated noise) · log scale</div>
-  <div class="rule"></div><div class="foot"><span>P = P̄ − g gᵀ / S, and g gᵀ / S is never negative</span><span class="pg"></span></div>
-</section>
-
-<!-- 7 VARIABLES: PLOTS -->
-<section class="slide" data-steps="4">
-  <div class="top"><span class="qn">Q2</span><span class="sec">All variables</span></div>
-  <h2>What happens to P, S and every other variable?</h2>
-  <div class="box" style="left:88px;top:172px;width:1424px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
-    <div class="card r" data-r="1" style="padding:14px 16px"><svg id="v1" width="660" height="250"></svg></div>
-    <div class="card r" data-r="2" style="padding:14px 16px"><svg id="v2" width="660" height="250"></svg></div>
-    <div class="card r" data-r="3" style="padding:14px 16px"><svg id="v3" width="660" height="250"></svg></div>
-    <div class="card r" data-r="4" style="padding:14px 16px"><svg id="v4" width="660" height="250"></svg></div>
-  </div>
-  <div class="note">Simulated trial built from our real set-up (taped D = 1.900 m, taped tag spacing, calibrated noise) · 80 readings</div>
-  <div class="rule"></div><div class="foot"><span>Gate: χ² with 1 degree of freedom, 95 % → 3.84</span><span class="pg"></span></div>
-</section>
-
-<!-- 8 RESULTS -->
-<section class="slide" data-steps="1">
-  <div class="top"><span class="sec">Applied to the robot</span></div>
-  <h2>Result: five real trials against the tape</h2>
-  <div class="box" style="left:88px;top:210px;width:1424px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px" id="res"></div>
-  <div class="box r" data-r="1" style="left:88px;top:560px;width:1424px">
-    <div class="cardS" style="font-size:24px;line-height:1.55;padding:26px 32px">
-      <b>Conclusion.</b> The filter never moves the tags — it moves its <b>belief</b>. Each bearing is weighted by <span class="m">K</span>, <span class="m">P</span> only shrinks, and the gate keeps bad frames out.
-      One ToF range + one odometry figure + bearings from two places give a <b>millimetre-level map</b>.
+  <div class="box panel a" style="--d:1s;left:80px;top:378px;width:640px;padding:20px 26px;border-left:5px solid var(--ok)">
+    <div class="lab" style="color:var(--ok)">2 · Correct with one bearing z</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+      <div class="eq">e = z − h<span class="eqn">surprise: measured minus expected bearing</span></div>
+      <div class="eq">S = H P̄ Hᵀ + R<span class="eqn">how big the surprise should be</span></div>
+      <div class="eq">d² = e² / S &lt; 3.84<span class="eqn">gate: reject outliers</span></div>
+      <div class="eq">K = P̄ Hᵀ / S<span class="eqn">gain: how much to trust it</span></div>
+      <div class="eq">x = x̄ + K e ,&nbsp; P = P̄ − K S Kᵀ</div>
     </div>
   </div>
-  <div class="rule"></div><div class="foot"><span>Distances taped only after the estimates were locked</span><span class="pg"></span></div>
+  <div class="box a" style="--d:1s;left:80px;top:762px;width:640px;font-size:16px;color:var(--mute)">Expected bearing h = atan2(y<sub>i</sub>, a), a = D at start, a = D − s at halfway. S is one number, so no matrix is inverted.</div>
+  <div class="box panel a" style="--d:.6s;left:760px;top:182px;width:760px;height:600px;padding:18px 22px">
+    <div class="lab">Live example: the first bearing of Tag 2</div>
+    <svg id="bell" width="716" height="470" style="margin-top:6px"></svg>
+    <div id="bellCap" class="read" style="font-size:21px;min-height:60px"></div>
+  </div>
+  <div class="foot"><span>Simulated replay built from our real set-up (taped D = 1.900 m, taped tag spacing, calibrated noise)</span><span class="pg"></span></div>
 </section>
 
+<!-- 4 P -->
+<section class="slide">
+  <div class="a"><span class="tag">Q1</span><span class="kick">Covariance P: how sure the filter is about each state</span></div>
+  <h2 class="a" style="--d:.15s">How is P changing?</h2>
+  <div class="box panel a" style="--d:.3s;left:80px;top:182px;width:900px;height:600px;padding:14px 18px"><svg id="pChart" width="864" height="572"></svg></div>
+  <div class="box" style="left:1010px;top:182px;width:510px;display:flex;flex-direction:column;gap:18px" id="pPts">
+    <div class="panel" style="padding:16px 20px" data-at="1"><div class="pt"><span class="n">1</span><span><b>First bearing of each tag:</b> σ drops from <b>300 mm to about 6 mm</b> in one step. The camera is far more precise than our first guess.</span></div></div>
+    <div class="panel" style="padding:16px 20px" data-at="20"><div class="pt"><span class="n">2</span><span><b>More start frames:</b> σ of the tags keeps shrinking slowly. σ<sub>D</sub> and σ<sub>s</sub> stay flat: from one place the camera cannot see depth.</span></div></div>
+    <div class="panel" style="padding:16px 20px" data-at="41"><div class="pt"><span class="n">3</span><span><b>Halfway frames:</b> a second viewpoint fixes the ratio D/s, so σ<sub>D</sub> and σ<sub>s</sub> also drop. The bearings now correct the ToF and the odometry.</span></div></div>
+    <div class="panel" style="padding:16px 20px;border-color:#2c4a7a" data-at="80"><div class="pt"><span class="n" style="background:var(--acc);color:#fff">!</span><span><b>P never grows.</b> Each correction subtracts K S Kᵀ, a positive amount.</span></div></div>
+  </div>
+  <div class="foot"><span>Simulated replay built from our real set-up · log scale · σ = square root of each diagonal entry of P</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 VARIABLES -->
+<section class="slide">
+  <div class="a"><span class="tag">Q2</span><span class="kick">Every variable of the filter over the 80 bearings</span></div>
+  <h2 class="a" style="--d:.15s">What happens to P, S and all the other variables?</h2>
+  <div class="box" style="left:80px;top:176px;width:1440px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="panel a" style="--d:.3s;padding:12px 16px"><svg id="v1" width="672" height="238"></svg><div class="read vcap" style="font-size:18px"><b>State x:</b> every estimate settles near the truth. The bearings even pull the odometry error in s from 12 mm to 4 mm.</div></div>
+    <div class="panel a" style="--d:2.2s;padding:12px 16px"><svg id="v2" width="672" height="238"></svg><div class="read vcap" style="font-size:18px"><b>S:</b> starts huge because the tags are unknown, then falls to the camera noise R. A small jump at halfway: new geometry.</div></div>
+    <div class="panel a" style="--d:4.1s;padding:12px 16px"><svg id="v3" width="672" height="238"></svg><div class="read vcap" style="font-size:18px"><b>K:</b> about 2 m/rad at the first bearing (trust the camera), then decays. At halfway the gains on D and s wake up.</div></div>
+    <div class="panel a" style="--d:6s;padding:12px 16px"><svg id="v4" width="672" height="238"></svg><div class="read vcap" style="font-size:18px" id="v4cap"></div></div>
+  </div>
+  <div class="foot"><span>Simulated replay built from our real set-up (taped D = 1.900 m, taped tag spacing, calibrated noise)</span><span class="pg"></span></div>
+</section>
+
+<!-- 6 RESULTS -->
+<section class="slide">
+  <div class="a"><span class="kick">Applied to the robot</span></div>
+  <h2 class="a" style="--d:.15s">Result: five real trials against the tape</h2>
+  <div class="box" style="left:80px;top:190px;width:1440px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px" id="res"></div>
+  <div class="box panel a" style="--d:2.2s;left:80px;top:580px;width:1440px;padding:24px 30px">
+    <div class="read" style="font-size:24px"><b>What it shows.</b> From one ToF range, one odometry reading and camera bearings, the filter maps the tags to within <b>3 to 13 mm</b>. Each pair keeps one sign in all five trials, so what is left is a small <b>systematic</b> error, not noise: more frames will not remove it.</div>
+  </div>
+  <div class="foot"><span>Tape distances measured only after the estimates were locked</span><span class="pg"></span></div>
+</section>
+
+<div id="prog"></div>
 </div>
+<div id="nav"><button id="bp" aria-label="Previous slide">‹</button><button id="bn" aria-label="Next slide">›</button></div>
 <div id="notes"><h4>SPEAKER NOTES · <span id="nT"></span></h4><div id="nB"></div></div>
 
 <script src="data.js"></script>
 <script>
 {
-const KF=window.KF, ST=KF.steps, NS="http://www.w3.org/2000/svg";
-const C={ink:"#0f1b33",mute:"#5b6780",line:"#d9e0ec",soft:"#eef2f8",acc:"#1f5fd1",D:"#7c3aed",s:"#059669",ok:"#059669",t1:"#334155",t2:"#0284c7",t3:"#ea580c",bad:"#dc2626"};
+const KF=window.KF, ST=KF.steps, T=KF.truth, NS="http://www.w3.org/2000/svg";
+const C={ink:"#eef3fb",mute:"#93a3bd",dim:"#5d6c86",line:"#22304a",grid:"#18243a",acc:"#4f8cff",D:"#a78bfa",s:"#34d399",ok:"#34d399",t2:"#38bdf8",t3:"#fb923c",bad:"#f87171",gold:"#fbbf24"};
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 function el(t,a={},p){const e=document.createElementNS(NS,t);for(const k in a){if(k==="text")e.textContent=a[k];else e.setAttribute(k,a[k]);}if(p)p.appendChild(e);return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
 const mm=v=>(1000*v).toFixed(1), sg=(P,i)=>Math.sqrt(P[i][i]);
-const T=KF.truth, notes=[], enter=[];
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let timers=[], rafs=[];
+function later(ms,f){timers.push(setTimeout(f,ms));}
+function tween(ms,f,done){const t0=performance.now();const g=t=>{const u=Math.min(1,(t-t0)/ms);f(ease(u));if(u<1)rafs.push(requestAnimationFrame(g));else if(done)done();};rafs.push(requestAnimationFrame(g));}
+function stopAll(){timers.forEach(clearTimeout);rafs.forEach(cancelAnimationFrame);timers=[];rafs=[];}
+const enter=[], notes=[];
 
-/* deck */
-const slides=$$(".slide");let cur=0,step=0;
+/* ------------------------------------------------ deck */
+const slides=$$(".slide");let cur=0;
 function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);$("#stage").style.transform=`translate(-50%,-50%) scale(${s})`;}
 addEventListener("resize",fit);
-function paint(){ $$(".r",slides[cur]).forEach(x=>x.classList.toggle("show",+x.dataset.r<=step)); if(enter[cur])enter[cur](step);
-  $$(".pg").forEach(x=>x.textContent=(cur+1)+" / "+slides.length); $("#nT").textContent=(cur+1)+" / "+slides.length; $("#nB").innerHTML=notes[cur]||""; }
-function show(i,s){slides.forEach((x,j)=>x.classList.toggle("on",j===i));cur=i;step=s;paint();}
-function next(){if(step<+slides[cur].dataset.steps){step++;paint();}else if(cur<slides.length-1)show(cur+1,0);}
-function prev(){if(step>0){step--;paint();}else if(cur>0)show(cur-1,+slides[cur-1].dataset.steps);}
+function show(i){stopAll();$$("video").forEach(v=>{v.pause();});
+  slides.forEach((x,j)=>{x.classList.remove("on");});void slides[i].offsetWidth;slides[i].classList.add("on");cur=i;
+  $$("video",slides[i]).forEach(v=>{v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});});
+  if(enter[i])enter[i]();
+  $$(".pg").forEach(x=>x.textContent=(i+1)+" / "+slides.length);$("#prog").style.width=((i+1)/slides.length*100)+"%";
+  $("#nT").textContent=(i+1)+" / "+slides.length;$("#nB").innerHTML=notes[i]||"";}
+const next=()=>{if(cur<slides.length-1)show(cur+1);}, prev=()=>{if(cur>0)show(cur-1);};
 window.deck={show,next,prev};
 addEventListener("keydown",e=>{
   if(["ArrowRight","PageDown"," ","Enter"].includes(e.key)){e.preventDefault();next();}
   else if(["ArrowLeft","PageUp","Backspace"].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==="r"||e.key==="R")show(cur);
   else if(e.key==="n"||e.key==="N")$("#notes").classList.toggle("on");
   else if(e.key==="f"||e.key==="F"){const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}
 });
-$("#stage").addEventListener("click",e=>{if(e.clientX>innerWidth/2)next();else prev();});
+$("#bn").onclick=next;$("#bp").onclick=prev;
 
-/* 1 title picture: three tags + rays */
-(function(){const s=$("#tSvg");
-  el("rect",{x:430,y:40,width:14,height:420,rx:7,fill:"#cbd5e1"},s);
-  [[110,C.t2],[250,C.t1],[370,C.t3]].forEach(([y,c])=>{el("line",{x1:60,y1:250,x2:437,y2:y,stroke:c,"stroke-width":3,opacity:.8},s);el("rect",{x:422,y:y-30,width:30,height:60,rx:5,fill:c},s);});
-  el("rect",{x:10,y:215,width:90,height:70,rx:12,fill:C.ink},s);el("rect",{x:86,y:238,width:12,height:24,rx:3,fill:"#facc15"},s);
-  notes[0]="<p>Good morning. In Phase 5 the robot maps three AprilTags using one ToF range, one odometry figure and camera bearings, fused by a Kalman filter.</p><p>I will answer the four questions: the arena, how prediction and correction are done, how P changes, and what happens to S and the other variables — theory first, then our numbers.</p>";
+/* ------------------------------------------------ 1 purpose */
+enter[0]=()=>{const v=$("video",slides[0]);v.style.opacity=0;later(100,()=>{v.style.transition="opacity 1.5s";v.style.opacity=.55;});};
+notes[0]="<p>Good morning. The purpose of this project is to find where three fixed tags are, and the distances between them, using only one ToF range, one odometry reading and camera bearings, combined with a Kalman filter.</p><p>I will answer the four questions: the arena, prediction and correction, how P changes, and what happens to S and the other variables.</p>";
+
+/* ------------------------------------------------ 2 arena */
+notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The three tags stand on one straight line, square to the path: Tag 2 is 454 mm to the left, Tag 3 is 351 mm to the right.</p><p>At the start the camera reads the bearings of all three tags, and the ToF sensor measures the distance to the tag line once: 1.90 m, and the tape says 1.900. The ToF is 95 mm ahead of the camera, so D equals r plus dx.</p><p>Then the robot drives straight half the distance on odometry, about 0.95 m, and looks again. In the two camera pictures you can see the angles get wider. Seeing the same tags from two places is what lets the filter work out where they are.</p><p>Our frame: origin at the camera at the start, x through Tag 1, y to the left.</p>";
+
+/* ------------------------------------------------ 3 bell animation */
+(function(){const s0=ST[0];const svg=$("#bell"),cap=$("#bellCap");
+  const W=716,Y0=400,lo=-.3,hi=1.2,X=v=>30+(v-lo)/(hi-lo)*(W-60);
+  const mu0=s0.xb[2],sd0=sg(s0.Pb,2),mu1=s0.x[2],sd1=sg(s0.P,2),ym=s0.a*Math.tan(s0.z);
+  function bellPath(mu,sd,H){let d="";for(let j=0;j<=220;j++){const v=lo+(hi-lo)*j/220;d+=(j?"L":"M")+X(v).toFixed(1)+","+(Y0-H*Math.exp(-.5*((v-mu)/sd)**2)).toFixed(1);}return d;}
+  function build(){clear(svg);
+    el("line",{x1:20,x2:W-20,y1:Y0,y2:Y0,stroke:C.line,"stroke-width":2},svg);
+    [0,.5,1].forEach(v=>el("text",{x:X(v),y:Y0+26,"text-anchor":"middle",fill:C.dim,"font-size":15,text:(v*1000)+" mm"},svg));
+    el("text",{x:W/2,y:Y0+52,"text-anchor":"middle",fill:C.mute,"font-size":15,text:"position of Tag 2 along the tag line (y₂)"},svg);
+    const g={};
+    g.prior=el("g",{opacity:0},svg);el("path",{d:bellPath(mu0,sd0,110)+`L${X(hi)},${Y0}L${X(lo)},${Y0}Z`,fill:"#93a3bd",opacity:.12},g.prior);el("path",{d:bellPath(mu0,sd0,110),fill:"none",stroke:"#93a3bd","stroke-width":3,"stroke-dasharray":"9 7"},g.prior);
+    el("text",{x:X(mu0)-170,y:Y0-130,fill:"#c3cee0","font-size":18,"font-weight":700,text:"guess: σ = 300 mm"},g.prior);
+    g.cam=el("g",{opacity:0},svg);el("line",{x1:X(ym),x2:X(ym),y1:Y0,y2:50,stroke:C.gold,"stroke-width":3},g.cam);
+    el("circle",{cx:X(ym),cy:50,r:7,fill:C.gold},g.cam);el("text",{x:X(ym)-14,y:44,"text-anchor":"end",fill:C.gold,"font-size":18,"font-weight":700,text:"camera bearing says here"},g.cam);
+    g.post=el("g",{opacity:0},svg);el("path",{d:bellPath(mu1,Math.max(sd1,.011),330)+`L${X(hi)},${Y0}L${X(lo)},${Y0}Z`,fill:C.t2,opacity:.18},g.post);el("path",{d:bellPath(mu1,Math.max(sd1,.011),330),fill:"none",stroke:C.t2,"stroke-width":3.5},g.post);
+    el("text",{x:X(mu1)+24,y:Y0-300,fill:C.t2,"font-size":19,"font-weight":700,text:`new belief: σ = ${mm(sd1)} mm`},g.post);
+    g.k=el("g",{opacity:0},svg);el("text",{x:X(mu1)+24,y:Y0-270,fill:C.mute,"font-size":16,text:`K = ${s0.K[2].toFixed(2)} m/rad, e = ${(1000*s0.e).toFixed(1)} mrad`},g.k);
+    return g;}
+  const fade=(n,v)=>{n.style.transition="opacity .8s";n.style.opacity=v;};
+  const caps=["<b>1 Predict.</b> Before the bearing, we only have a loose guess of Tag 2: σ = 300 mm.",
+    "<b>2 Measure.</b> One camera bearing points at a narrow place. Surprise e = z − h.",
+    `<b>3 Gain.</b> S is large because our guess is loose, so K is large: we trust the camera.`,
+    `<b>4 Correct.</b> The belief jumps to the camera and narrows: σ = 300 mm → ${mm(sg(s0.P,2))} mm. P shrinks.`];
+  function cycle(){const g=build();cap.innerHTML=caps[0];fade(g.prior,1);
+    later(2600,()=>{fade(g.cam,1);cap.innerHTML=caps[1];});
+    later(5200,()=>{fade(g.k,1);cap.innerHTML=caps[2];});
+    later(7800,()=>{fade(g.post,1);fade(g.prior,.35);cap.innerHTML=caps[3];});
+    later(12500,cycle);}
+  enter[2]=()=>later(900,cycle);
+  notes[2]=`<p>Every bearing goes through the same two steps.</p><p><b>Predict.</b> The tags do not move, so the prediction just keeps the estimate and its covariance: x bar equals x, P bar equals P, with no process noise Q.</p><p><b>Correct.</b> We compare the bearing the camera measured with the bearing we expect from the current estimate. That difference is the surprise e. S tells us how big the surprise should be: our own uncertainty plus the camera noise R. If d squared, e squared over S, is above 3.84 we reject the reading as an outlier. Otherwise the gain K equals P bar H transpose over S, and we update x and P.</p><p><b>On the right</b> is the very first bearing of Tag 2. Our guess is loose, 300 mm, so K is large and the belief jumps to the camera: sigma falls to ${mm(sg(s0.P,2))} mm in one step.</p>`;
 })();
 
-/* 2 arena */
-(function(){const s=$("#arena");const k=420,ox=70,oy=300;const X=x=>ox+x*k,Y=y=>oy-y*k;
-  el("line",{x1:X(0),y1:Y(0),x2:X(T.D),y2:Y(0),stroke:C.line,"stroke-width":2,"stroke-dasharray":"6 6"},s);
-  el("rect",{x:X(T.D)-6,y:Y(.6),width:12,height:1.1*k,rx:6,fill:"#cbd5e1"},s);
-  const tags=[[0,C.t1,"Tag 1"],[T.y2,C.t2,"Tag 2"],[T.y3,C.t3,"Tag 3"]];
-  tags.forEach(([y,c,n])=>{el("rect",{x:X(T.D)-11,y:Y(y)-26,width:22,height:52,rx:4,fill:c},s);el("text",{x:X(T.D)+24,y:Y(y)+8,fill:c,"font-size":22,"font-weight":700,text:n},s);});
-  el("text",{x:X(T.D)+24,y:Y(T.y2)+34,fill:C.mute,"font-size":17,text:"+454 mm"},s);
-  el("text",{x:X(T.D)+24,y:Y(T.y3)+34,fill:C.mute,"font-size":17,text:"−351 mm"},s);
-  function robot(x,o){const g=el("g",{opacity:o},s);el("rect",{x:X(x)-110,y:Y(0)-48,width:116,height:96,rx:14,fill:C.ink},g);el("rect",{x:X(x)-8,y:Y(0)-12,width:12,height:24,rx:3,fill:"#facc15"},g);return g;}
-  const R0=robot(0,1),R1=robot(T.s,0);
-  function rays(x){const g=el("g",{opacity:0},s);tags.forEach(([y,c])=>el("line",{x1:X(x),y1:Y(0),x2:X(T.D)-11,y2:Y(y),stroke:c,"stroke-width":3},g));return g;}
-  const g0=rays(0),g1=rays(T.s);
-  const tof=el("g",{opacity:0},s);
-  el("line",{x1:X(0),y1:Y(-.62),x2:X(T.D),y2:Y(-.62),stroke:C.D,"stroke-width":2.5},tof);
-  [0,T.D].forEach(x=>el("line",{x1:X(x),y1:Y(-.58),x2:X(x),y2:Y(-.66),stroke:C.D,"stroke-width":2.5},tof));
-  el("text",{x:X(T.D/2),y:Y(-.62)-12,"text-anchor":"middle",fill:C.D,"font-size":22,"font-weight":700,text:"D = 1.90 m  (ToF, taped 1.900)"},tof);
-  const drv=el("g",{opacity:0},s);
-  el("line",{x1:X(0),y1:Y(.2),x2:X(T.s),y2:Y(.2),stroke:C.s,"stroke-width":2.5},drv);
-  [0,T.s].forEach(x=>el("line",{x1:X(x),y1:Y(.16),x2:X(x),y2:Y(.24),stroke:C.s,"stroke-width":2.5},drv));
-  el("text",{x:X(T.s/2),y:Y(.2)-12,"text-anchor":"middle",fill:C.s,"font-size":22,"font-weight":700,text:"s ≈ 0.95 m  (odometry)"},drv);
-  el("text",{x:X(0)-40,y:Y(0)+80,fill:C.mute,"font-size":17,text:"start (0, 0)"},s);
-  const half=el("text",{x:X(T.s)-60,y:Y(0)+80,fill:C.mute,"font-size":17,opacity:0,text:"halfway"},s);
-  [g0,g1,tof,drv,R0,R1,half].forEach(x=>x.style.transition="opacity .6s");
-  enter[1]=st=>{g0.style.opacity=st>=1&&st<3?1:st>=3?.25:0;tof.style.opacity=st>=1?1:0;drv.style.opacity=st>=2?1:0;
-    R1.style.opacity=st>=2?1:0;R0.style.opacity=st>=2?.25:1;half.style.opacity=st>=2?1:0;g1.style.opacity=st>=3?1:0;};
-  notes[1]="<p>The arena is a straight path to one flat board with three AprilTags, square to the path. Our frame: origin at the camera at the start, x through Tag 1, y to the left.</p><p>At the start the robot reads the bearings of all three tags, and the ToF ranges the board once — D equals r plus dx, because the sensor is ahead of the lens. Here 1.90 m, and the tape agrees.</p><p>It drives straight about half way, 0.95 m on odometry, and looks again. From two places the same tags give different angles — that fixes where they are.</p>";
-})();
-
-/* 3 theory */
-notes[2]="<p><b>Theory first.</b> The state is four numbers: D, s, y2, y3. One reading is a relative bearing z — Tag i minus Tag 1, so robot yaw cancels. The model expects h = atan2 of y_i over a, where a is D at the start and D minus s at halfway.</p><p>P starts diagonal from calibration: 14 mm for the ToF, 9.5 mm for the odometry, 300 mm for the tags we know nothing about. R is the camera noise, 2.3 mrad.</p><p><b>Predict:</b> the tags do not move, so x-bar is x and P-bar is P — Q is zero.</p><p><b>Correct:</b> innovation e, its variance S, gate d² under 3.84, gain K = g over S, then update x and P. S is a single number, so we divide — we never invert a matrix.</p>";
-
-/* bell helper */
-function bell(svg,o){const {X,Y0,H,mu,sd,c,dash,label}=o;let d="";for(let j=0;j<=200;j++){const v=o.lo+(o.hi-o.lo)*j/200;const h=H*Math.exp(-.5*((v-mu)/sd)**2);d+=(j?"L":"M")+X(v).toFixed(1)+","+(Y0-h).toFixed(1);}
-  const g=el("g",{},svg);el("path",{d:d+`L${X(o.hi)},${Y0}L${X(o.lo)},${Y0}Z`,fill:c,"fill-opacity":.10,stroke:"none"},g);el("path",{d,fill:"none",stroke:c,"stroke-width":3.5,"stroke-dasharray":dash||""},g);
-  if(label)el("text",{x:X(mu)+(o.dx||0),y:Y0-H-14,"text-anchor":"middle",fill:c,"font-size":19,"font-weight":700,text:label},g);return g;}
-
-/* 5 correct */
-(function(){const s0=ST[0];const box=$("#corr");
-  const rows=[
-    ["Expected bearing","<i>h</i> = atan2(<i>y</i>₂, <i>D</i>)",`compare with the camera: e = z − h = <b>${(1000*s0.e).toFixed(1)} mrad</b>`],
-    ["How big e should be","<i>S</i> = <i>H P̄ H</i>ᵀ + <i>R</i>",`our doubt + camera noise · √S = <b>${(1000*Math.sqrt(s0.S)).toFixed(0)} mrad</b>`],
-    ["Gate, then gain","<i>d</i>² = <i>e</i>²/<i>S</i> < 3.84,&nbsp; <i>K</i> = <i>P̄H</i>ᵀ/<i>S</i>",`d² = <b>${s0.d2.toFixed(3)}</b> → accept · K for y₂ = <b>${s0.K[2].toFixed(2)} m/rad</b>`],
-    ["Update","<i>x</i> = <i>x̄</i> + <i>K e</i>,&nbsp; <i>P</i> = <i>P̄</i> − <i>g g</i>ᵀ/<i>S</i>",`σ of y₂: <b>${mm(sg(s0.Pb,2))} → ${mm(sg(s0.P,2))} mm</b>`],
-  ];
-  box.innerHTML=rows.map((r,i)=>`<div class="card r" data-r="${i+1}" style="display:flex;gap:18px;padding:16px 22px"><span class="num">${i+1}</span><div><div class="lab">${r[0]}</div><div class="eqn" style="font-size:27px;margin:2px 0">${r[1]}</div><div style="font-size:19px;color:#5b6780">${r[2]}</div></div></div>`).join("");
-  const s=$("#bell");const W=690,Y0=430,mu0=s0.xb[2],sd0=sg(s0.Pb,2),mu1=s0.x[2],sd1=sg(s0.P,2);
-  const ym=s0.a*Math.tan(s0.z),sm=s0.a*KF.noise.sigma_rel/Math.cos(s0.z)**2;
-  const lo=-.25,hi=1.15;const X=v=>30+(v-lo)/(hi-lo)*(W-60);
-  el("line",{x1:20,x2:W-20,y1:Y0,y2:Y0,stroke:C.line,"stroke-width":2},s);
-  [0,0.5,1].forEach(v=>el("text",{x:X(v),y:Y0+28,"text-anchor":"middle",fill:C.mute,"font-size":16,text:(v*1000)+" mm"},s));
-  el("text",{x:W/2,y:24,"text-anchor":"middle",fill:C.mute,"font-size":18,"font-weight":600,text:"Where is Tag 2?  (y₂)"},s);
-  bell(el("g",{},s),{X,Y0,H:110,mu:mu0,sd:sd0,c:"#94a0b5",dash:"9 7",lo,hi,label:"before: σ = 300 mm",dx:-170});
-  const gm=el("g",{opacity:0},s);bell(gm,{X,Y0,H:330,mu:ym,sd:Math.max(sm,0.012),c:"#d97706",dash:"4 5",lo,hi});
-  el("text",{x:X(ym)-40,y:Y0-300,"text-anchor":"end",fill:"#d97706","font-size":19,"font-weight":700,text:`camera: σ ≈ ${mm(sm)} mm`},gm);
-  const gq=el("g",{opacity:0},s);bell(gq,{X,Y0,H:360,mu:mu1,sd:Math.max(sd1,0.012),c:C.t2,lo,hi});
-  el("text",{x:X(mu1)+40,y:Y0-330,fill:C.t2,"font-size":19,"font-weight":700,text:`after: σ = ${mm(sd1)} mm`},gq);
-  [gm,gq].forEach(g=>g.style.transition="opacity .6s");
-  enter[3]=st=>{gm.style.opacity=st>=1?1:0;gq.style.opacity=st>=4?1:0;};
-  notes[3]=`<p>Now the same equations applied to one reading — here the very first reading of Tag 2.</p><p>One: from the current estimate we compute the bearing we expect, h. The innovation e is the camera minus that.</p><p>Two: S says how big e should be — our own uncertainty projected on the bearing, plus the camera noise R.</p><p>Three: the gate. d² = e²/S must be under 3.84, else the frame is rejected. Then the gain K = P-bar H-transpose over S. Because our prior is so wide, K is large: we trust the camera.</p><p>Four: update. The estimate moves by K·e and P shrinks: σ of y2 goes from 300 mm to ${mm(sg(s0.P,2))} mm in one reading. Every step is a division by one number — no matrix inverse.</p>`;
-})();
-
-/* 6 P chart */
-(function(){const s=$("#pChart");const W=900,H=560,pl=80,pr=30,pt=30,pb=70;
+/* ------------------------------------------------ 4 P chart, draws itself */
+(function(){const svg=$("#pChart");const W=864,H=572,pl=70,pr=150,pt=56,pb=58;
   const Pat=k=>k===0?KF.init.P0:ST[k-1].P;const X=k=>pl+k/80*(W-pl-pr);
-  const lo=Math.log10(1.5),hi=Math.log10(400);const Y=v=>pt+(hi-Math.log10(v))/(hi-lo)*(H-pt-pb);
-  el("rect",{x:X(40),y:pt,width:X(80)-X(40),height:H-pt-pb,fill:"#f6f8fc"},s);
-  [2,5,10,30,100,300].forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:"#edf1f7"},s);el("text",{x:pl-12,y:Y(v)+6,"text-anchor":"end",fill:C.mute,"font-size":16,text:v},s);});
-  el("text",{x:24,y:pt+(H-pt-pb)/2,transform:`rotate(-90 24 ${pt+(H-pt-pb)/2})`,"text-anchor":"middle",fill:C.mute,"font-size":17,text:"σ (mm)"},s);
-  el("text",{x:X(20),y:H-30,"text-anchor":"middle",fill:C.mute,"font-size":18,"font-weight":600,text:"40 readings at the start"},s);
-  el("text",{x:X(60),y:H-30,"text-anchor":"middle",fill:C.mute,"font-size":18,"font-weight":600,text:"40 readings at halfway"},s);
-  [[2,C.t2,"σy₂"],[3,C.t3,"σy₃"],[0,C.D,"σD"],[1,C.s,"σs"]].forEach(([i,c,n])=>{let d="";for(let k=0;k<=80;k++)d+=(k?"L":"M")+X(k).toFixed(1)+","+Y(Math.max(1.6,1000*sg(Pat(k),i))).toFixed(1);
-    el("path",{d,fill:"none",stroke:c,"stroke-width":4,"stroke-linejoin":"round"},s);const v=1000*sg(Pat(80),i);
-    el("text",{x:W-pr-4,y:Y(v)+(i===3?24:-10),"text-anchor":"end",fill:c,"font-size":18,"font-weight":700,text:`${n} = ${v.toFixed(1)} mm`},s);});
-  const ring=(x,y,c)=>{const g=el("g",{opacity:0},s);el("circle",{cx:x,cy:y,r:11,fill:"none",stroke:c,"stroke-width":3},g);return g;};
-  const c1=ring(X(1),Y(1000*sg(Pat(1),2)),C.t2), c3=ring(X(41),Y(1000*sg(Pat(41),0)),C.D);
-  const c2=el("g",{opacity:0},s);el("text",{x:X(20),y:Y(14.2)-16,"text-anchor":"middle",fill:C.D,"font-size":17,"font-weight":600,text:"flat: one view cannot see depth"},c2);
-  [c1,c2,c3].forEach(g=>g.style.transition="opacity .5s");
-  enter[4]=st=>{c1.style.opacity=st>=1?1:0;c2.style.opacity=st>=2?1:0;c3.style.opacity=st>=3?1:0;};
-  notes[4]="<p>This is how P changes — the square root of its diagonal, on a log scale, over the 80 readings.</p><p>One: the first bearing of each tag drops its sigma from 300 mm to about 5 mm. Then it keeps shrinking slowly as frames add up.</p><p>Two: during the start frames sigma D and sigma s stay flat. From one place a bearing only sees y over D — it cannot tell depth.</p><p>Three: at the first halfway frame we have a second view, so depth becomes visible and sigma D and sigma s drop as well. P never grows: each correction subtracts g gᵀ/S.</p>";
+  const lo=Math.log10(1.5),hi=Math.log10(400),Y=v=>pt+(hi-Math.log10(Math.max(v,1.5)))/(hi-lo)*(H-pt-pb);
+  const ser=[[2,C.t2,"Tag 2  σy₂"],[3,C.t3,"Tag 3  σy₃"],[0,C.D,"Depth  σD"],[1,C.s,"Drive  σs"]];
+  function build(){clear(svg);
+    el("rect",{x:X(40),y:pt,width:X(80)-X(40),height:H-pt-pb,fill:"#0f1828"},svg);
+    [2,5,10,30,100,300].forEach(v=>{el("line",{x1:pl,x2:X(80),y1:Y(v),y2:Y(v),stroke:C.grid},svg);el("text",{x:pl-12,y:Y(v)+5,"text-anchor":"end",fill:C.dim,"font-size":15,text:v},svg);});
+    ser.forEach(([i,c,n],j)=>{el("rect",{x:pl+j*170,y:12,width:22,height:5,rx:2,fill:c},svg);el("text",{x:pl+j*170+30,y:20,fill:c,"font-size":16,"font-weight":700,text:n.replace("  "," ")},svg);});
+    el("text",{x:18,y:(pt+H-pb)/2,transform:`rotate(-90 18 ${(pt+H-pb)/2})`,"text-anchor":"middle",fill:C.mute,"font-size":16,text:"σ (mm)"},svg);
+    el("text",{x:X(20),y:H-20,"text-anchor":"middle",fill:C.mute,"font-size":17,"font-weight":600,text:"40 bearings at the start"},svg);
+    el("text",{x:X(60),y:H-20,"text-anchor":"middle",fill:C.mute,"font-size":17,"font-weight":600,text:"40 bearings at halfway"},svg);
+    const clip=el("clipPath",{id:"pc"},el("defs",{},svg));const cr=el("rect",{x:0,y:0,width:pl,height:H},clip);
+    const g=el("g",{"clip-path":"url(#pc)"},svg);
+    const ends=ser.map(([i,c,n])=>{let d="";for(let k=0;k<=80;k++)d+=(k?"L":"M")+X(k).toFixed(1)+","+Y(1000*sg(Pat(k),i)).toFixed(1);
+      el("path",{d,fill:"none",stroke:c,"stroke-width":4,"stroke-linejoin":"round"},g);
+      const v=1000*sg(Pat(80),i);const t=el("text",{x:X(80)+12,y:Y(v)+(i===3?16:i===2?-4:5),fill:c,"font-size":16,"font-weight":700,opacity:0,text:`${n.split("  ")[1]} ${v.toFixed(1)} mm`},svg);return t;});
+    const cur=el("line",{y1:pt,y2:H-pb,stroke:"#ffffff55","stroke-width":1.5},svg);
+    return {cr,cur,ends};}
+  function run(){const o=build();const pts=$$("#pPts>.panel");pts.forEach(p=>{p.style.transition="opacity .6s,transform .6s";p.style.opacity=.15;p.style.transform="translateX(10px)";});
+    const total=9000;tween(total,u=>{const k=u*80;o.cr.setAttribute("width",X(k)+6);o.cur.setAttribute("x1",X(k));o.cur.setAttribute("x2",X(k));
+      pts.forEach(p=>{if(k>=+p.dataset.at-0.5){p.style.opacity=1;p.style.transform="none";}});},
+      ()=>{o.ends.forEach(t=>{t.style.transition="opacity .6s";t.style.opacity=1;});o.cur.style.opacity=0;pts.forEach(p=>{p.style.opacity=1;p.style.transform="none";});later(9000,run);});}
+  enter[3]=()=>later(700,run);
+  notes[3]="<p>P is the covariance: it says how sure the filter is about each state. The chart shows the square root of its diagonal, the sigma of each state, on a log scale over the 80 bearings.</p><p><b>One.</b> The first bearing of each tag drops its sigma from 300 mm to about 6 mm, because the camera is far more precise than our first guess.</p><p><b>Two.</b> During the start frames the tags keep improving slowly, but sigma D and sigma s stay flat. From one place a bearing only sees the ratio y over D, so it cannot tell depth.</p><p><b>Three.</b> At halfway we have a second viewpoint. Two views fix the ratio of D to s, so sigma D and sigma s drop as well: the bearings now correct the ToF and the odometry.</p><p>And P never grows: every correction subtracts a positive amount.</p>";
 })();
 
-/* 7 variables plots */
-(function(){const N=80,acc=ST.filter(s=>s.acc),md=acc.reduce((t,s)=>t+s.d2,0)/acc.length,rej=N-acc.length;
-  function panel(id,o){const s=$("#"+id);const W=660,H=250,pl=58,pr=12,pt=40,pb=30;const X=k=>pl+(k-1)/(N-1)*(W-pl-pr);
+/* ------------------------------------------------ 5 variables, four charts draw in sequence */
+(function(){const N=80,ks=[...Array(N).keys()].map(k=>k+1),acc=ST.filter(s=>s.acc),md=acc.reduce((t,s)=>t+s.d2,0)/acc.length,rej=N-acc.length;
+  $("#v4cap").innerHTML=`<b>e and d²:</b> the surprise stays small and random. d² averages <b>${md.toFixed(2)}</b> (theory: about 1). ${rej} of 80 crossed 3.84 and were rejected, close to the expected 5 %.`;
+  function frame(id,o){const s=$("#"+id);clear(s);const W=672,H=238,pl=54,pr=104,pt=36,pb=26;const X=k=>pl+(k-1)/(N-1)*(W-pl-pr);
     const Y=o.log?(v=>pt+(Math.log10(o.y1)-Math.log10(Math.max(v,o.y0)))/(Math.log10(o.y1)-Math.log10(o.y0))*(H-pt-pb)):(v=>pt+(o.y1-Math.max(o.y0,Math.min(o.y1,v)))/(o.y1-o.y0)*(H-pt-pb));
     el("text",{x:0,y:20,fill:C.ink,"font-size":19,"font-weight":700,text:o.title},s);
-    el("text",{x:W,y:20,"text-anchor":"end",fill:C.mute,"font-size":15,text:o.sub},s);
-    el("rect",{x:X(40.5),y:pt,width:X(80)-X(40.5),height:H-pt-pb,fill:"#f6f8fc"},s);
-    o.ticks.forEach(v=>{el("line",{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:"#edf1f7"},s);el("text",{x:pl-8,y:Y(v)+5,"text-anchor":"end",fill:C.mute,"font-size":13,text:v},s);});
-    el("text",{x:X(20),y:H-8,"text-anchor":"middle",fill:C.mute,"font-size":13,text:"start readings"},s);
-    el("text",{x:X(60.5),y:H-8,"text-anchor":"middle",fill:C.mute,"font-size":13,text:"halfway readings"},s);
-    o.draw(s,X,Y);}
-  const line=(s,pts,c,w=3,dash="")=>el("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":w,"stroke-dasharray":dash,"stroke-linejoin":"round"},s);
-  const ks=[...Array(N).keys()].map(k=>k+1);
-  panel("v1",{title:"State x: tag estimates → truth",sub:"estimate − tape truth (mm)",y0:-15,y1:15,ticks:[-10,0,10],draw:(s,X,Y)=>{
-    el("line",{x1:X(1),x2:X(80),y1:Y(0),y2:Y(0),stroke:C.ink,"stroke-width":1.5,"stroke-dasharray":"5 4"},s);
-    [[2,C.t2,"y₂"],[3,C.t3,"y₃"]].forEach(([i,c,n],j)=>{const tr=i===2?T.y2:T.y3;line(s,ks.map(k=>[X(k),Y(1000*(ST[k-1].x[i]-tr))]),c);
-      el("text",{x:X(80)-4,y:Y(1000*(ST[79].x[i]-tr))+(j?18:-8),"text-anchor":"end",fill:c,"font-size":15,"font-weight":700,text:`${n}: ${(1000*(ST[79].x[i]-tr)).toFixed(1)} mm`},s);});}});
-  panel("v2",{title:"S: expected size of the innovation",sub:"√S (mrad), log",log:true,y0:1.5,y1:200,ticks:[2,5,20,100],draw:(s,X,Y)=>{
-    el("line",{x1:X(1),x2:X(80),y1:Y(1000*KF.noise.sigma_rel),y2:Y(1000*KF.noise.sigma_rel),stroke:"#d97706","stroke-width":2,"stroke-dasharray":"6 5"},s);
-    el("text",{x:X(30),y:Y(1000*KF.noise.sigma_rel)+20,fill:"#d97706","font-size":14,"font-weight":600,text:"floor √R = 2.3 mrad (camera)"},s);
-    ks.forEach(k=>el("circle",{cx:X(k),cy:Y(1000*Math.sqrt(ST[k-1].S)),r:3.5,fill:ST[k-1].tag===2?C.t2:C.t3},s));}});
-  panel("v3",{title:"K: Kalman gain on the observed tag",sub:"m per rad",y0:0,y1:2.2,ticks:[0,1,2],draw:(s,X,Y)=>{
-    ks.forEach(k=>{const st=ST[k-1];el("circle",{cx:X(k),cy:Y(Math.abs(st.K[st.tag])),r:3.5,fill:st.tag===2?C.t2:C.t3},s);});
-    line(s,ks.map(k=>[X(k),Y(Math.abs(ST[k-1].K[0]))]),C.D,2);line(s,ks.map(k=>[X(k),Y(Math.abs(ST[k-1].K[1]))]),C.s,2);
-    el("text",{x:X(44),y:Y(1.5),fill:C.D,"font-size":14,"font-weight":600,text:"|K_D|, |K_s| wake up at halfway"},s);}});
-  panel("v4",{title:"e and d²: innovation and gate",sub:`mean d² = ${md.toFixed(2)} · rejected ${rej} / 80`,y0:0,y1:8,ticks:[0,2,3.84,6],draw:(s,X,Y)=>{
-    el("line",{x1:X(1),x2:X(80),y1:Y(3.84),y2:Y(3.84),stroke:C.bad,"stroke-width":2,"stroke-dasharray":"6 5"},s);
-    ks.forEach(k=>{const st=ST[k-1];el("rect",{x:X(k)-2.5,y:Y(st.d2),width:5,height:Math.max(1,Y(0)-Y(st.d2)),rx:1,fill:st.acc?(st.tag===2?C.t2:C.t3):C.bad},s);});
-    el("text",{x:X(80),y:Y(3.84)-8,"text-anchor":"end",fill:C.bad,"font-size":14,"font-weight":600,text:"reject above 3.84"},s);}});
-  notes[5]=`<p>Every variable over the 80 readings.</p><p><b>State x:</b> the tag estimates settle on the truth within a few millimetres.</p><p><b>S</b> starts huge — we did not know where the tags were — and falls to its floor, the camera noise R. It jumps a little at halfway, where the geometry is new.</p><p><b>K</b> follows S: about 2 m per radian at the first reading of each tag, then it decays — each new frame counts for less. At halfway K for D and s wakes up: now a bearing sees depth.</p><p><b>d²</b> = e²/S averages about one, as theory says. ${rej} of 80 frames crossed 3.84 and were rejected — at a 95 % gate about four in eighty is expected.</p>`;
+    el("text",{x:W-pr,y:20,"text-anchor":"end",fill:C.dim,"font-size":14,text:o.unit},s);
+    el("rect",{x:X(40.5),y:pt,width:X(80)-X(40.5),height:H-pt-pb,fill:"#0f1828"},s);
+    o.ticks.forEach(v=>{el("line",{x1:pl,x2:X(80),y1:Y(v),y2:Y(v),stroke:C.grid},s);el("text",{x:pl-8,y:Y(v)+5,"text-anchor":"end",fill:C.dim,"font-size":13,text:v},s);});
+    el("text",{x:X(20),y:H-6,"text-anchor":"middle",fill:C.dim,"font-size":13,text:"start"},s);el("text",{x:X(60.5),y:H-6,"text-anchor":"middle",fill:C.dim,"font-size":13,text:"halfway"},s);
+    const clip=el("clipPath",{id:"c"+id},el("defs",{},s));const cr=el("rect",{x:0,y:0,width:pl,height:H},clip);const g=el("g",{"clip-path":`url(#c${id})`},s);
+    const labs=el("g",{opacity:0},s);o.draw(g,X,Y,labs,W-pr+8);return {cr,labs,X};}
+  const line=(g,pts,c,w=3)=>el("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":w,"stroke-linejoin":"round"},g);
+  const defs=[
+    ["v1",{title:"State x: estimate minus truth",unit:"mm",y0:-15,y1:15,ticks:[-10,0,10],draw:(g,X,Y,L,lx)=>{
+      el("line",{x1:X(1),x2:X(80),y1:Y(0),y2:Y(0),stroke:"#ffffff55","stroke-dasharray":"5 4"},g);
+      const lb=[[0,C.D,"D",T.D],[1,C.s,"s",T.s],[2,C.t2,"y₂",T.y2],[3,C.t3,"y₃",T.y3]].map(([i,c,n,tr])=>{line(g,ks.map(k=>[X(k),Y(1000*(ST[k-1].x[i]-tr))]),c,2.8);
+        const v=1000*(ST[79].x[i]-tr);return {y:Y(v)+5,c,t:`${n} ${v>=0?"+":""}${v.toFixed(1)}`};}).sort((p,q)=>p.y-q.y);
+      for(let j=1;j<lb.length;j++)if(lb[j].y-lb[j-1].y<18)lb[j].y=lb[j-1].y+18;
+      lb.forEach(o=>el("text",{x:lx,y:o.y,fill:o.c,"font-size":15,"font-weight":700,text:o.t},L));}}],
+    ["v2",{title:"S: expected size of the surprise",unit:"√S, mrad, log",log:true,y0:1.5,y1:200,ticks:[2,5,20,100],draw:(g,X,Y,L,lx)=>{
+      el("line",{x1:X(1),x2:X(80),y1:Y(1000*KF.noise.sigma_rel),y2:Y(1000*KF.noise.sigma_rel),stroke:C.gold,"stroke-width":2,"stroke-dasharray":"6 5"},g);
+      ks.forEach(k=>el("circle",{cx:X(k),cy:Y(1000*Math.sqrt(ST[k-1].S)),r:3.4,fill:ST[k-1].tag===2?C.t2:C.t3},g));
+      el("text",{x:lx,y:Y(1000*KF.noise.sigma_rel)+5,fill:C.gold,"font-size":15,"font-weight":700,text:"√R = 2.3"},L);}}],
+    ["v3",{title:"K: Kalman gain",unit:"m per rad",y0:0,y1:2.2,ticks:[0,1,2],draw:(g,X,Y,L,lx)=>{
+      ks.forEach(k=>{const st=ST[k-1];el("circle",{cx:X(k),cy:Y(Math.abs(st.K[st.tag])),r:3.4,fill:st.tag===2?C.t2:C.t3},g);});
+      line(g,ks.map(k=>[X(k),Y(Math.abs(ST[k-1].K[0]))]),C.D,2.2);line(g,ks.map(k=>[X(k),Y(Math.abs(ST[k-1].K[1]))]),C.s,2.2);
+      el("text",{x:lx,y:Y(1.7),fill:C.t2,"font-size":15,"font-weight":700,text:"tag gains"},L);el("text",{x:lx,y:Y(.35),fill:C.D,"font-size":15,"font-weight":700,text:"D and s"},L);}}],
+    ["v4",{title:"Gate d² = e² / S",unit:"reject above 3.84",y0:0,y1:8,ticks:[0,2,3.84,6],draw:(g,X,Y,L,lx)=>{
+      el("line",{x1:X(1),x2:X(80),y1:Y(3.84),y2:Y(3.84),stroke:C.bad,"stroke-width":2,"stroke-dasharray":"6 5"},g);
+      ks.forEach(k=>{const st=ST[k-1];el("rect",{x:X(k)-2.5,y:Y(st.d2),width:5,height:Math.max(1,Y(0)-Y(st.d2)),rx:1,fill:st.acc?(st.tag===2?C.t2:C.t3):C.bad},g);});
+      el("text",{x:lx,y:Y(3.84)+5,fill:C.bad,"font-size":15,"font-weight":700,text:"gate 3.84"},L);}}],
+  ];
+  enter[4]=()=>{defs.forEach(([id,o],j)=>{const f=frame(id,o);later(500+j*1900,()=>tween(1700,u=>f.cr.setAttribute("width",f.X(1)+u*(f.X(80)-f.X(1))+8),()=>{f.labs.style.transition="opacity .5s";f.labs.style.opacity=1;}));});};
+  notes[4]=`<p>Here is every variable of the filter over the 80 bearings.</p><p><b>State x</b>, top left: the error of each estimate. All four settle near the truth. Notice s: the odometry was 12 mm off, and after the halfway bearings the error is about 4 mm. The bearings corrected the odometry.</p><p><b>S</b>, top right: how big the surprise should be. It starts huge because the tags are unknown, then falls to the camera noise R, 2.3 mrad. A small jump at halfway, where the geometry is new.</p><p><b>K</b>, bottom left: the gain. About 2 m per radian at the first bearing of each tag, so we trust the camera, then it decays because each new frame adds less. At halfway the gains on D and s wake up.</p><p><b>e and d squared</b>, bottom right: the surprise stays small and random. d squared averages ${md.toFixed(2)}, close to 1 as theory expects, and ${rej} of 80 readings were rejected by the gate, close to the expected 5 percent.</p>`;
 })();
 
-/* 8 results (real data, unchanged) */
+/* ------------------------------------------------ 6 results, numbers count up */
 (function(){const R=KF.real,tp=KF.tape;
-  const pairs=[["d12","Tags 1 – 2",C.t2],["d13","Tags 1 – 3",C.t3],["d23","Tags 2 – 3",C.D]];
-  $("#res").innerHTML=pairs.map(([k,n,c])=>{const est=R.reduce((a,r)=>a+r[k],0)/R.length;const mae=R.reduce((a,r)=>a+Math.abs(r[k]-tp[k]),0)/R.length;
-    return `<div class="card" style="border-top:6px solid ${c}"><div class="lab">${n}</div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><div><div class="big">${mm(est)}</div><div style="color:#5b6780;font-size:17px">estimate, mean of 5 (mm)</div></div>
-      <div style="text-align:right"><div style="font-size:34px;font-weight:700">${mm(tp[k])}</div><div style="color:#5b6780;font-size:17px">tape (mm)</div></div></div>
-      <div style="margin-top:16px;padding-top:12px;border-top:1px solid #d9e0ec;font-size:21px">MAE <b>${mm(mae)} mm</b> <span style="color:#5b6780">· ${(100*mae/tp[k]).toFixed(1)} %</span></div></div>`;}).join("");
-  notes[6]="<p>Finally the application: the same filter ran on the five real trials. Here are the mean estimates against the tape, measured only after the estimates were locked. The errors are a few millimetres: 1 to 4 percent of the distance.</p><p>To conclude: the filter never moves the tags; it moves its belief. K decides how much each bearing is worth, P only shrinks, and the gate keeps bad frames out. Thank you.</p>";
+  const pairs=[["d12","Tags 1 to 2",C.t2],["d13","Tags 1 to 3",C.t3],["d23","Tags 2 to 3",C.D]];
+  $("#res").innerHTML=pairs.map(([k,n,c],j)=>{const est=R.reduce((a,r)=>a+r[k],0)/R.length;const errs=R.map(r=>1000*(r[k]-tp[k]));const mae=errs.reduce((a,e)=>a+Math.abs(e),0)/errs.length;const mean=errs.reduce((a,e)=>a+e,0)/errs.length;
+    return `<div class="panel a" style="--d:${.4+j*.5}s;padding:22px 26px;border-top:5px solid ${c}"><div class="lab">${n}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px">
+        <div><div class="big cnt" data-v="${(1000*est).toFixed(1)}">0.0</div><div style="color:var(--mute);font-size:16px">estimate, mean of 5 (mm)</div></div>
+        <div style="text-align:right"><div style="font-size:34px;font-weight:700;color:#c3cee0">${mm(tp[k])}</div><div style="color:var(--mute);font-size:16px">tape (mm)</div></div></div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:20px">
+        <span>MAE <b>${mae.toFixed(1)} mm</b></span><span style="color:var(--mute)">mean ${mean>=0?"+":""}${mean.toFixed(1)} · ${(100*mae/(1000*tp[k])).toFixed(1)} %</span></div>
+      <div style="margin-top:14px;font-size:14px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Signed error per trial (mm)</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">${errs.map((e,t)=>`<div style="background:#0f1828;border:1px solid var(--line);border-radius:8px;padding:6px 0;text-align:center"><div style="font-size:12px;color:var(--dim)">T${t+1}</div><div style="font-size:17px;font-weight:700;color:${e>=0?C.t2:C.t3}">${e>=0?"+":""}${e.toFixed(1)}</div></div>`).join("")}</div>
+      <div style="margin-top:8px;font-size:14px;color:var(--mute)">range ${Math.min(...errs).toFixed(1)} to ${Math.max(...errs).toFixed(1)} mm</div></div>`;}).join("");
+  enter[5]=()=>{$$(".cnt").forEach((e,j)=>{const v=+e.dataset.v;e.textContent="0.0";later(600+j*500,()=>tween(1400,u=>e.textContent=(u*v).toFixed(1)));});};
+  notes[5]="<p>Finally the application on the real robot. The same filter ran on five real trials, and the tape was measured only after the estimates were locked.</p><p>Tags 1 to 2: 457.3 against 454.0, mean absolute error 3.3 mm. Tags 1 to 3: 337.6 against 351.0, 13.4 mm. Tags 2 to 3: 794.9 against 801.0, 6.1 mm. That is 0.7 to 3.8 percent.</p><p>Each pair has the same sign in all five trials, so the error left is systematic, not noise: more frames would not remove it. Thank you.</p>";
 })();
 
-fit();show(0,0);
+fit();show(0);
 }
 </script>
 </body>
