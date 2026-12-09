@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 5 Study Guide: the whole project from zero</title>
+<meta name="claude:search" content="A study guide that explains the SCE-672 Phase 5 Kalman filter tag-mapping project from zero, in Arabic and English with an English-only switch: the arena, sensors, bearings, two viewpoints, the Kalman filter idea, the state and covariance P, prediction and correction step by step, the gate, how P changes, calibration, results, a slide-by-slide script and expected questions with answers.">
+<style>
+:root{--bg:#0b1020;--card:#121a2e;--line:#24324f;--ink:#eef3fb;--mute:#9aabc6;--acc:#4f8cff;--D:#a78bfa;--s:#34d399;--t2:#38bdf8;--t3:#fb923c;--gold:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 22px 80px}
+header{position:sticky;top:0;z-index:5;background:#0b1020ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .in{max-width:980px;margin:0 auto;padding:12px 22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}
+.sw{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sw button{background:none;border:0;color:var(--mute);padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.sw button.on{background:var(--acc);color:#fff}
+body.en .ar{display:none!important}
+h1{font-size:40px;line-height:1.15;margin:18px 0 6px}
+h2{font-size:28px;margin:54px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h2 .no{color:var(--acc);margin-right:10px}
+h3{font-size:20px;margin:26px 0 6px}
+p{margin:10px 0}
+.ar{direction:rtl;text-align:right;font-family:"Segoe UI","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;background:#0f1730;border-right:4px solid var(--gold);border-radius:10px;padding:12px 16px;margin:12px 0;color:#e8edf7}
+.ar b{color:#fff}
+.say{background:#0e1d33;border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px;margin:12px 0}
+.say:before{content:"SAY THIS";display:block;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--acc);margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:21px;background:#0a1222;border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--mute);margin-left:12px}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+td.ar,th.ar{background:none;border-right:0;border-radius:0;padding:8px 10px;margin:0}
+.toc a{color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--acc)}
+.toc{columns:2;gap:30px;font-size:16px}
+.toc div{break-inside:avoid;padding:2px 0}
+svg{display:block;max-width:100%;height:auto;margin:12px auto;background:#0a1222;border:1px solid var(--line);border-radius:12px}
+.cap{font-size:14px;color:var(--mute);text-align:center;margin-top:-4px}
+.qa{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--card)}
+.qa summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none}
+.qa summary:before{content:"Q  ";color:var(--acc)}
+.qa[open] summary{border-bottom:1px solid var(--line)}
+.qa .a{padding:6px 16px 12px}
+.tip{background:#1b1a10;border-left:4px solid var(--gold);border-radius:10px;padding:10px 14px;margin:12px 0}
+.warn{background:#2a1414;border-left:4px solid var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.toc{columns:1}h1{font-size:30px}}
+@media print{header{position:static}.qa .a{display:block}details{open:true}}
+code{background:#0a1222;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Phase 5 Study Guide</b><span style="color:var(--mute);font-size:14px">Kalman filter tag map</span>
+<div class="sw"><button id="bAr" class="on">Arabic + English</button><button id="bEn">English only</button></div></div></header>
+<div class="wrap">
+
+<h1>The whole project, from zero</h1>
+<p style="color:var(--mute)">Read it once from top to bottom. Each part has a plain English explanation, an Arabic explanation, and a blue <b>SAY THIS</b> box with the exact sentences to use in class.</p>
+<div class="ar">اقرا الصفحة دي مرة واحدة من الأول للآخر. كل جزء فيه شرح بالإنجليزي، وشرح بالعربي في الصندوق الأصفر ده، وصندوق أزرق مكتوب فيه <b>SAY THIS</b> فيه الجمل اللي تقولها للدكتور بالظبط. لو عاوز إنجليزي بس، دوس "English only" فوق.</div>
+
+<div class="card toc">
+<div><a href="#s1">1. The problem in one picture</a></div>
+<div><a href="#s2">2. The three sensors</a></div>
+<div><a href="#s3">3. What a bearing is</a></div>
+<div><a href="#s4">4. Why two viewpoints give depth</a></div>
+<div><a href="#s5">5. The Kalman filter idea</a></div>
+<div><a href="#s6">6. The state x and the covariance P</a></div>
+<div><a href="#s7">7. Starting the filter</a></div>
+<div><a href="#s8">8. Predict</a></div>
+<div><a href="#s9">9. Correct, line by line</a></div>
+<div><a href="#s10">10. The gate d²</a></div>
+<div><a href="#s11">11. A worked step with real numbers</a></div>
+<div><a href="#s12">12. How P changes</a></div>
+<div><a href="#s13">13. All the other variables</a></div>
+<div><a href="#s14">14. Calibration</a></div>
+<div><a href="#s15">15. Results and errors</a></div>
+<div><a href="#s16">16. Slide by slide script</a></div>
+<div><a href="#s17">17. Expected questions</a></div>
+<div><a href="#s18">18. Glossary and number sheet</a></div>
+</div>
+
+<!-- 1 -->
+<h2 id="s1"><span class="no">1</span>The problem in one picture</h2>
+<p>Three tags (printed square markers) stand on one flat board. The robot starts at the point (0, 0) and looks straight at Tag 1. Tag 2 is to the left, Tag 3 to the right. We want to find <b>where each tag is</b> and <b>the distances between them</b>.</p>
+<p>The robot is allowed only: <b>one</b> ToF range to the board, <b>one</b> straight drive of half the distance measured by odometry, and the camera.</p>
+<svg viewBox="0 0 900 430" width="900">
+  <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9aabc6"/></marker></defs>
+  <line x1="90" y1="215" x2="730" y2="215" stroke="#24324f" stroke-dasharray="6 6"/>
+  <text x="700" y="240" fill="#9aabc6" font-size="16">x</text>
+  <line x1="90" y1="400" x2="90" y2="30" stroke="#24324f" stroke-dasharray="6 6"/>
+  <text x="80" y="24" fill="#9aabc6" font-size="16">y (left)</text>
+  <rect x="740" y="40" width="14" height="350" rx="3" fill="#334466"/>
+  <text x="700" y="410" fill="#9aabc6" font-size="14">flat board</text>
+  <rect x="736" y="203" width="22" height="24" fill="#e2e8f0"/><text x="770" y="220" fill="#e2e8f0" font-size="17" font-weight="700">Tag 1 (D, 0)</text>
+  <rect x="736" y="83" width="22" height="24" fill="#38bdf8"/><text x="770" y="100" fill="#38bdf8" font-size="17" font-weight="700">Tag 2 (D, y₂)</text>
+  <rect x="736" y="306" width="22" height="24" fill="#fb923c"/><text x="770" y="323" fill="#fb923c" font-size="17" font-weight="700">Tag 3 (D, y₃)</text>
+  <rect x="70" y="200" width="40" height="30" rx="6" fill="#4f8cff"/><text x="60" y="260" fill="#eef3fb" font-size="15">start (0, 0)</text>
+  <rect x="397" y="200" width="40" height="30" rx="6" fill="#4f8cff" opacity=".55"/><text x="380" y="260" fill="#eef3fb" font-size="15">halfway (s, 0)</text>
+  <line x1="110" y1="290" x2="740" y2="290" stroke="#a78bfa" stroke-width="2" marker-end="url(#ar1)"/>
+  <text x="400" y="310" fill="#a78bfa" font-size="17" font-weight="700">D ≈ 1.90 m (ToF)</text>
+  <line x1="110" y1="160" x2="415" y2="160" stroke="#34d399" stroke-width="2" marker-end="url(#ar1)"/>
+  <text x="200" y="150" fill="#34d399" font-size="17" font-weight="700">s ≈ 0.95 m (odometry)</text>
+  <line x1="110" y1="215" x2="736" y2="95" stroke="#38bdf8" stroke-width="1.4" opacity=".7"/>
+  <line x1="110" y1="215" x2="736" y2="318" stroke="#fb923c" stroke-width="1.4" opacity=".7"/>
+  <line x1="437" y1="215" x2="736" y2="95" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <line x1="437" y1="215" x2="736" y2="318" stroke="#fb923c" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="520" y="105" fill="#38bdf8" font-size="15">+454 mm</text>
+  <text x="560" y="345" fill="#fb923c" font-size="15">−351 mm</text>
+</svg>
+<p class="cap">Top view. Solid lines: what the camera sees from the start. Dashed: from halfway.</p>
+<div class="ar">عندنا 3 تاجات (مربعات مطبوعة) على لوح واحد مسطح. الروبوت بيبدأ عند النقطة (0, 0) وباصص على Tag 1 بالظبط. Tag 2 على الشمال و Tag 3 على اليمين. المطلوب: نعرف <b>مكان كل تاج</b> و<b>المسافات بينهم</b>.<br>
+المسموح لينا بس: قراءة <b>واحدة</b> من حساس المسافة ToF، ومشوار <b>واحد</b> مستقيم نص المسافة بنقيسه بالـ odometry (عدّاد العجل)، والكاميرا.<br>
+الخطوط المتصلة في الرسمة = اللي الكاميرا شايفاه من البداية. المتقطعة = من نص المسافة.</div>
+<div class="say">The robot starts at (0, 0) facing Tag 1. The three tags are on one flat board, square to the path. I measure the depth D once with the ToF, drive half of it on odometry, and look at the tags from both places. A Kalman filter combines all of this to find where the tags are and the distances between them.</div>
+
+<!-- 2 -->
+<h2 id="s2"><span class="no">2</span>The three sensors</h2>
+<table>
+<tr><th>Sensor</th><th>What it gives</th><th>Noise (from calibration)</th><th class="ar">بالعربي</th></tr>
+<tr><td><b>ToF</b> (time of flight)</td><td>range r to the board, once. D = r + dx (the ToF is 95 mm ahead of the camera lens)</td><td>σ<sub>r</sub> = 14.3 mm</td><td class="ar">حساس بيقيس المسافة لِلّوح. بناخد منه قراءة واحدة بس.</td></tr>
+<tr><td><b>Odometry</b></td><td>how far the robot drove, s</td><td>σ<sub>s</sub> = 9.5 mm</td><td class="ar">عدّاد العجل: بيقول الروبوت مشي قد إيه.</td></tr>
+<tr><td><b>Camera</b></td><td>the angle (bearing) to each tag, many frames</td><td>σ<sub>rel</sub> = 2.30 mrad</td><td class="ar">الكاميرا بتدي زاوية كل تاج، في فريمات كتير.</td></tr>
+</table>
+<div class="ar">كل حساس فيه غلط صغير (noise). الـ σ (سيجما) هي حجم الغلط ده تقريبًا. إحنا قسناها في المعايرة (calibration) قبل التجارب، ومش بنغيرها أبدًا بعد ما نشوف النتايج.<br>
+ليه بنقول D = r + dx؟ لأن حساس الـ ToF قدام عدسة الكاميرا بـ 95 مم، وإحنا عاملين نقطة الأصل عند الكاميرا. فالمسافة من الكاميرا = قراءة الحساس + 95 مم.</div>
+<div class="say">The ToF gives the depth once, odometry gives the drive, and the camera gives angles. Each sensor's noise comes from calibration before the trials, never from the trial errors.</div>
+
+<!-- 3 -->
+<h2 id="s3"><span class="no">3</span>What a bearing is</h2>
+<p>A bearing is the <b>angle</b> from the camera's centre line to a tag. The camera finds the tag's pixel column u. With the focal length α (in pixels) and the image centre u₀:</p>
+<div class="eq">β = atan( (u₀ − u) / α ) <small>β &gt; 0 means the tag is left of centre (+y)</small></div>
+<svg viewBox="0 0 900 300" width="900">
+  <rect x="520" y="40" width="300" height="200" rx="8" fill="#0f1730" stroke="#24324f"/>
+  <text x="540" y="30" fill="#9aabc6" font-size="14">camera image (1280 px wide)</text>
+  <line x1="670" y1="40" x2="670" y2="240" stroke="#9aabc6" stroke-dasharray="4 4"/><text x="676" y="258" fill="#9aabc6" font-size="13">u₀ (centre)</text>
+  <rect x="580" y="120" width="26" height="26" fill="#38bdf8"/><text x="566" y="168" fill="#38bdf8" font-size="13">Tag 2 at u</text>
+  <rect x="657" y="120" width="26" height="26" fill="#e2e8f0"/>
+  <line x1="593" y1="200" x2="670" y2="200" stroke="#fbbf24" stroke-width="2"/><text x="590" y="222" fill="#fbbf24" font-size="13">u₀ − u pixels</text>
+  <circle cx="90" cy="150" r="10" fill="#4f8cff"/><text x="60" y="185" fill="#eef3fb" font-size="14">camera</text>
+  <line x1="90" y1="150" x2="440" y2="150" stroke="#9aabc6"/><text x="380" y="170" fill="#9aabc6" font-size="13">centre line</text>
+  <line x1="90" y1="150" x2="440" y2="60" stroke="#38bdf8" stroke-width="2"/>
+  <path d="M190,150 A100,100 0 0 0 186,124" fill="none" stroke="#fbbf24" stroke-width="2"/><text x="200" y="135" fill="#fbbf24" font-size="18">β</text>
+</svg>
+<p><b>Relative bearing.</b> We never use one tag's angle alone. We use the difference to Tag 1:</p>
+<div class="eq">z<sub>i</sub> = β<sub>i</sub> − β<sub>1</sub> <small>i = 2 or 3</small></div>
+<p>If the robot is turned a little, both angles shift by the same amount, so the difference does not change. The heading error cancels.</p>
+<div class="ar">الـ bearing يعني <b>زاوية</b> التاج بالنسبة لخط نص الكاميرا. الكاميرا بتلاقي التاج في عمود بكسل u، وبالـ focal length α ومركز الصورة u₀ بنحسب الزاوية.<br>
+<b>الـ relative bearing:</b> مش بناخد زاوية التاج لوحدها. بناخد زاوية Tag 2 ناقص زاوية Tag 1. ليه؟ لو الروبوت لافف شوية، الزاويتين هيتحركوا بنفس المقدار، فالفرق ثابت. يعني غلط اتجاه الروبوت بيتلغي.</div>
+<div class="say">The measurement is a relative bearing: the angle of Tag i minus the angle of Tag 1. Any heading error of the robot is common to both, so it cancels.</div>
+
+<!-- 4 -->
+<h2 id="s4"><span class="no">4</span>Why two viewpoints give depth</h2>
+<p>From one place, the camera sees only the angle, which is y divided by the distance. A tag twice as far and twice as wide to the side gives the <b>same</b> angle. So one place cannot tell depth.</p>
+<div class="eq">start: tan z = y / D &nbsp;&nbsp;&nbsp; halfway: tan z = y / (D − s)</div>
+<p>From two places at a known gap s, the angle grows (13.4° at the start, 25.5° at halfway for Tag 2). The two angles together fix the ratio D / (D − s). That is why, at halfway, the filter can correct D and s, not only y.</p>
+<svg viewBox="0 0 900 300" width="900">
+  <circle cx="80" cy="240" r="9" fill="#4f8cff"/><text x="50" y="275" fill="#eef3fb" font-size="14">start</text>
+  <circle cx="400" cy="240" r="9" fill="#4f8cff" opacity=".6"/><text x="370" y="275" fill="#eef3fb" font-size="14">halfway</text>
+  <line x1="80" y1="240" x2="760" y2="240" stroke="#24324f"/>
+  <rect x="750" y="70" width="20" height="20" fill="#38bdf8"/><text x="780" y="86" fill="#38bdf8" font-size="15">Tag 2</text>
+  <line x1="80" y1="240" x2="760" y2="80" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="400" y1="240" x2="760" y2="80" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="170" y="228" fill="#fbbf24" font-size="16">13.4°</text>
+  <text x="470" y="228" fill="#fbbf24" font-size="16">25.5°</text>
+  <rect x="580" y="114" width="14" height="14" fill="#38bdf8" opacity=".45"/>
+  <text x="470" y="72" fill="#9aabc6" font-size="13">a closer, smaller tag on the same line</text>
+  <text x="470" y="88" fill="#9aabc6" font-size="13">gives the same 13.4° from the start</text>
+</svg>
+<p class="cap">Real robot images showed +13.52° at the start and +25.28° at halfway for Tag 2.</p>
+<div class="ar">من مكان واحد، الكاميرا شايفة زاوية بس، والزاوية = المسافة الجانبية y ÷ العمق. لو التاج أبعد مرتين وعلى الجنب أكتر مرتين، الزاوية هي هي. يعني من مكان واحد <b>مينفعش</b> تعرف العمق.<br>
+لما تمشي مسافة معروفة s وتبص تاني، الزاوية بتكبر (من 13.4° لـ 25.5°). الزاويتين مع بعض بيحددوا نسبة D إلى (D − s). علشان كده بعد نص المسافة الفلتر يقدر يصلح D و s كمان، مش y بس. ده أهم فكرة في المشروع كله.</div>
+<div class="say">From one place a bearing only sees y over D, so it cannot see depth. A second viewpoint at a known distance s fixes the ratio of D to D minus s. That is how the bearings can correct the ToF and the odometry.</div>
+
+<!-- 5 -->
+<h2 id="s5"><span class="no">5</span>The Kalman filter idea</h2>
+<p>The filter keeps a <b>belief</b> about each unknown: a best guess (the mean) and how unsure it is (σ). Picture it as a bell curve. When a new measurement comes, it mixes the old belief with the measurement, weighted by how much it trusts each one.</p>
+<svg viewBox="0 0 900 280" width="900">
+  <line x1="60" y1="240" x2="860" y2="240" stroke="#24324f"/>
+  <path id="pr" d="" fill="none"/>
+  <g id="bells"></g>
+  <text x="120" y="70" fill="#9aabc6" font-size="15">wide bell = old guess (unsure)</text>
+  <text x="660" y="90" fill="#fbbf24" font-size="15">narrow bell = measurement (precise)</text>
+  <text x="660" y="114" fill="#34d399" font-size="15">result: close to the precise one</text>
+</svg>
+<div class="eq">1-D version: &nbsp; K = P / (P + R), &nbsp; new guess = old + K × (measured − old), &nbsp; new P = (1 − K) P</div>
+<ul>
+<li>If my guess is very unsure (P large) and the sensor is precise (R small), K is close to 1: I jump to the measurement.</li>
+<li>If my guess is already good (P small), K is small: one new reading moves me only a little.</li>
+<li>The new P is always smaller than the old P. Information never makes you less sure.</li>
+</ul>
+<div class="ar">الكالمان فلتر بيحتفظ بـ<b>اعتقاد</b> عن كل مجهول: أحسن تخمين (المتوسط)، وأد إيه هو مش متأكد (σ). تخيلها جرس (bell curve): الجرس العريض يعني مش متأكد، والرفيع يعني متأكد.<br>
+لما قراءة جديدة توصل، الفلتر بيخلط التخمين القديم مع القراءة، وكل واحد بوزن على قد ما بيثق فيه. الوزن ده اسمه <b>K</b> (Kalman gain).<br>
+• لو تخميني مش متأكد منه خالص والكاميرا دقيقة، K قريب من 1، فبنط على القراءة.<br>
+• لو تخميني كويس أصلًا، K صغير، فالقراءة بتحركني حاجة بسيطة.<br>
+• الـ P الجديد دايمًا أصغر من القديم: المعلومة عمرها ما بتخليك أقل تأكد.</div>
+<div class="say">The filter holds a best guess and its uncertainty. Each reading is blended in with a weight K. A loose guess and a precise camera give a large K, so the estimate jumps to the camera.</div>
+
+<!-- 6 -->
+<h2 id="s6"><span class="no">6</span>The state x and the covariance P</h2>
+<div class="eq">x = ( D, s, y₂, y₃ )</div>
+<table>
+<tr><th>State</th><th>Meaning</th><th class="ar">معناه</th></tr>
+<tr><td style="color:var(--D)"><b>D</b></td><td>depth from the start camera to the board</td><td class="ar">العمق من الكاميرا عند البداية لِلّوح</td></tr>
+<tr><td style="color:var(--s)"><b>s</b></td><td>how far the robot drove</td><td class="ar">المسافة اللي الروبوت مشيها</td></tr>
+<tr><td style="color:var(--t2)"><b>y₂</b></td><td>side position of Tag 2 (left is +)</td><td class="ar">مكان Tag 2 على الجنب (الشمال موجب)</td></tr>
+<tr><td style="color:var(--t3)"><b>y₃</b></td><td>side position of Tag 3 (right is −)</td><td class="ar">مكان Tag 3 على الجنب (اليمين سالب)</td></tr>
+</table>
+<p>Tag 1 is at (D, 0) by definition, so it needs no state of its own.</p>
+<p><b>P</b> is a 4×4 table. The diagonal holds the variance (σ²) of each state. Off the diagonal it holds how two states move together (correlation). For example, after halfway, D and s become linked: if D is a bit larger, s is probably a bit larger too.</p>
+<svg viewBox="0 0 900 250" width="900">
+  <g font-size="15" text-anchor="middle">
+  <text x="330" y="40" fill="#a78bfa">D</text><text x="410" y="40" fill="#34d399">s</text><text x="490" y="40" fill="#38bdf8">y₂</text><text x="570" y="40" fill="#fb923c">y₃</text>
+  <text x="270" y="85" fill="#a78bfa">D</text><text x="270" y="135" fill="#34d399">s</text><text x="270" y="185" fill="#38bdf8">y₂</text><text x="270" y="235" fill="#fb923c">y₃</text>
+  </g>
+  <g id="pgrid"></g>
+  <text x="640" y="110" fill="#eef3fb" font-size="15">diagonal = σ² of each state</text>
+  <text x="640" y="135" fill="#9aabc6" font-size="15">off-diagonal = links between states</text>
+</svg>
+<div class="ar"><b>x</b> هي الـ state: 4 أرقام عاوزين نعرفهم. D العمق، s المسافة اللي مشيناها، y₂ و y₃ مكان التاجين على الجنب. Tag 1 مكانه (D, 0) من التعريف، فمش محتاج رقم لوحده.<br>
+<b>P</b> جدول 4×4. القطر بتاعه (diagonal) فيه σ² لكل رقم، يعني قد إيه إحنا مش متأكدين منه. الخانات اللي برا القطر بتقول اتنين أرقام بيتحركوا مع بعض إزاي. مثلًا بعد نص المسافة D و s بيرتبطوا ببعض.<br>
+الرسمة في سلايد P بتعرض √ القطر، يعني σ لكل state.</div>
+<div class="say">The state is four numbers: D, s, y2 and y3. P is their covariance: its diagonal is the variance of each state, and the off-diagonal terms say how two states move together.</div>
+
+<!-- 7 -->
+<h2 id="s7"><span class="no">7</span>Starting the filter (initialisation)</h2>
+<div class="eq">x₀ = ( D<sub>ToF</sub>, s<sub>odom</sub>, (D − s)·tan z₂, (D − s)·tan z₃ )</div>
+<div class="eq">P₀ = diag( σ<sub>r</sub>², σ<sub>s</sub>², 0.3², 0.3² ) <small>tags start loose: σ = 300 mm</small></div>
+<p>D and s start from their own sensors with their own noise. The tag positions get a rough first guess from the first halfway frame, and we say we are very unsure about it (300 mm), so the camera can correct it freely.</p>
+<div class="ar">D بيبدأ من قراءة الـ ToF، و s من الـ odometry، وكل واحد بالـ σ بتاعه. مكان التاجات بناخدله تخمين أولي من أول فريم عند نص المسافة، وبنقول إننا مش متأكدين منه خالص (300 مم)، علشان الكاميرا تقدر تصلحه براحتها.</div>
+<div class="say">D starts at the ToF value and s at the odometry value, each with its calibrated sigma. y2 and y3 start from the first halfway frame, with a loose sigma of 300 millimetres.</div>
+
+<!-- 8 -->
+<h2 id="s8"><span class="no">8</span>Predict</h2>
+<div class="eq">x̄ = x , &nbsp;&nbsp; P̄ = P , &nbsp;&nbsp; Q = 0</div>
+<p>In a moving-robot filter, predict uses a motion model and adds process noise Q. Here the unknowns are fixed: the tags do not move, and D and s are fixed numbers for one trial. So the prediction keeps everything as it is.</p>
+<div class="ar">في الفلاتر العادية خطوة الـ predict بتتوقع الحاجة هتتحرك فين، وبتزود noise اسمها Q. هنا كل المجاهيل ثابتة: التاجات مش بتتحرك، و D و s أرقام ثابتة في التجربة. فالـ predict بيسيب كل حاجة زي ما هي: x̄ = x و P̄ = P و Q = 0. الشرطة اللي فوق (bar) معناها "قبل التصحيح".</div>
+<div class="say">The tags do not move, so there is no motion model and Q is zero. The prediction carries the belief forward unchanged.</div>
+
+<!-- 9 -->
+<h2 id="s9"><span class="no">9</span>Correct, line by line</h2>
+<p>For each bearing z (one number) the filter does these lines. The bar means "before this correction".</p>
+<svg viewBox="0 0 900 140" width="900">
+  <g font-size="15" font-weight="700" text-anchor="middle">
+  <rect x="20" y="40" width="130" height="56" rx="10" fill="#1d3a6b"/><text x="85" y="73" fill="#fff">bearing z</text>
+  <rect x="190" y="40" width="130" height="56" rx="10" fill="#14304a"/><text x="255" y="66" fill="#fff">expected h</text><text x="255" y="86" fill="#9aabc6" font-size="12">surprise e</text>
+  <rect x="360" y="40" width="130" height="56" rx="10" fill="#14304a"/><text x="425" y="66" fill="#fff">S</text><text x="425" y="86" fill="#9aabc6" font-size="12">expected size</text>
+  <rect x="530" y="40" width="130" height="56" rx="10" fill="#4a1d1d"/><text x="595" y="66" fill="#fff">gate d²</text><text x="595" y="86" fill="#9aabc6" font-size="12">reject if &gt; 3.84</text>
+  <rect x="700" y="40" width="180" height="56" rx="10" fill="#14402f"/><text x="790" y="66" fill="#fff">K, new x, new P</text>
+  </g>
+  <g stroke="#9aabc6" stroke-width="2"><line x1="150" y1="68" x2="188" y2="68"/><line x1="320" y1="68" x2="358" y2="68"/><line x1="490" y1="68" x2="528" y2="68"/><line x1="660" y1="68" x2="698" y2="68"/></g>
+</svg>
+<table>
+<tr><th>Line</th><th>What it means</th><th class="ar">بالعربي</th></tr>
+<tr><td class="eq" style="font-size:18px">h = atan2(y<sub>i</sub>, a)</td><td>the bearing I <b>expect</b> from my current guess. a = D at the start, a = D − s at halfway</td><td class="ar">الزاوية اللي أنا <b>متوقعها</b> من تخميني الحالي</td></tr>
+<tr><td class="eq" style="font-size:18px">e = z − h</td><td><b>innovation</b>: the surprise, measured minus expected</td><td class="ar">المفاجأة: اللي اتقاس ناقص اللي متوقع</td></tr>
+<tr><td class="eq" style="font-size:18px">H = ∂h/∂x</td><td>how h changes if each state changes a little (Jacobian). With q = a² + y²: H<sub>y</sub> = a/q, H<sub>D</sub> = −y/q, H<sub>s</sub> = y/q at halfway, else 0</td><td class="ar">h بتتغير قد إيه لو كل رقم في x اتغير حبة صغيرين</td></tr>
+<tr><td class="eq" style="font-size:18px">g = P̄ Hᵀ</td><td>a helper vector</td><td class="ar">ڤكتور مساعد</td></tr>
+<tr><td class="eq" style="font-size:18px">S = H g + R</td><td>how big the surprise <b>should</b> be: my uncertainty seen through H, plus camera noise R. One number</td><td class="ar">المفاجأة <b>المفروض</b> تكون قد إيه: عدم تأكدي + noise الكاميرا. رقم واحد</td></tr>
+<tr><td class="eq" style="font-size:18px">d² = e² / S</td><td>the gate. Above 3.84 the reading is an outlier and is skipped</td><td class="ar">البوابة: لو أكبر من 3.84 بنرمي القراءة</td></tr>
+<tr><td class="eq" style="font-size:18px">K = g / S</td><td><b>Kalman gain</b>: how much this reading moves each state</td><td class="ar">القراءة دي هتحرك كل رقم قد إيه</td></tr>
+<tr><td class="eq" style="font-size:18px">x = x̄ + K e</td><td>new estimate</td><td class="ar">التخمين الجديد</td></tr>
+<tr><td class="eq" style="font-size:18px">P = P̄ − g gᵀ / S</td><td>new covariance, the same as P̄ − K S Kᵀ. Always smaller</td><td class="ar">الـ P الجديدة، ودايمًا أصغر</td></tr>
+</table>
+<p><b>Why "scalar update"?</b> Each bearing is one number, so S is one number. Dividing by S replaces the matrix inverse. It is simpler, and each reading can be gated on its own.</p>
+<div class="ar">كل قراءة زاوية = رقم واحد، فـ S رقم واحد، فبدل ما نعمل inverse لماتريكس بنقسم على رقم. ده اسمه <b>scalar update</b>، وأسهل، وبيخلينا نفلتر كل قراءة لوحدها.</div>
+<div class="say">For each bearing: e is the surprise, measured minus expected. S is how big the surprise should be, my uncertainty plus the camera noise R. If d squared, e squared over S, is above 3.84, I reject the reading. Otherwise K equals P bar H transpose over S, and I update x and P. S is one number, so no matrix is inverted.</div>
+
+<!-- 10 -->
+<h2 id="s10"><span class="no">10</span>The gate d²</h2>
+<p>d² compares the surprise with the size we expected. If the filter is right, d² behaves like a chi-square with one degree of freedom: its average is about 1, and only 5 % of good readings go above 3.84. A reading above 3.84 is treated as an outlier (a bad detection, a blur) and is not used.</p>
+<div class="ar">d² بتقارن المفاجأة بالحجم اللي كنا متوقعينه. لو الفلتر صح، المتوسط بتاع d² يطلع حوالي 1، و5% بس من القراءات السليمة بتعدي 3.84. أي قراءة فوق 3.84 بنعتبرها غلط (كشف وحش أو صورة مهزوزة) ومش بنستخدمها.<br>
+الرقم 3.84 جاي من جدول chi-square بدرجة حرية واحدة عند 95%.</div>
+<div class="say">The gate is the 95 percent point of a chi-square with one degree of freedom, 3.84. If the filter is consistent, the mean d squared is about 1 and about 5 percent of readings are rejected.</div>
+
+<!-- 11 -->
+<h2 id="s11"><span class="no">11</span>A worked step with real numbers</h2>
+<p>The very first bearing of Tag 2, at the start (a = D = 1.90 m, y₂ ≈ 0.447 m):</p>
+<div class="card">
+<div class="eq" style="font-size:18px">q = a² + y² = 3.61 + 0.20 = 3.81 &nbsp; → &nbsp; H<sub>y</sub> = a / q = 0.499 rad/m</div>
+<div class="eq" style="font-size:18px">S = H² · 0.3² + R = 0.0224 rad² &nbsp; (√S ≈ 150 mrad: a big surprise is expected)</div>
+<div class="eq" style="font-size:18px">K<sub>y</sub> = 0.09 × 0.499 / 0.0224 ≈ 2.0 m/rad</div>
+<div class="eq" style="font-size:18px">e = 8.1 mrad &nbsp; → &nbsp; y₂ moves by K e ≈ 16 mm</div>
+<div class="eq" style="font-size:18px">new σ<sub>y</sub> ≈ σ<sub>rel</sub> / H = 2.3 mrad / 0.499 ≈ 4.6 mm</div>
+</div>
+<p>So one bearing takes Tag 2 from σ = 300 mm to about 5 mm. This is the animation on slide 3 and the first drop on slide 4.</p>
+<div class="ar">ده أول قراءة لـ Tag 2. تخميننا كان σ = 300 مم (مش متأكدين خالص)، فـ S كبيرة، فـ K كبير (حوالي 2). يعني بنصدق الكاميرا. التاج اتحرك 16 مم، والـ σ نزلت من 300 مم لحوالي 5 مم في خطوة واحدة.<br>
+ليه 5 مم بالظبط؟ لأن الكاميرا غلطها 2.3 ملي راديان، وعلى بعد 1.9 متر ده بيساوي حوالي 4.6 مم.</div>
+<div class="say">At the first bearing my guess is loose, so S is large and K is about 2 metres per radian. The estimate jumps to the camera, and sigma falls from 300 to about 5 millimetres in one step.</div>
+
+<!-- 12 -->
+<h2 id="s12"><span class="no">12</span>How P changes (slide 4)</h2>
+<svg viewBox="0 0 900 300" width="900">
+  <rect x="460" y="20" width="400" height="230" fill="#0f1828"/>
+  <line x1="60" y1="250" x2="860" y2="250" stroke="#24324f"/>
+  <path d="M60,30 L70,180 L120,195 L460,205 L470,215 L860,218" fill="none" stroke="#38bdf8" stroke-width="3"/>
+  <path d="M60,110 L460,110 L475,125 L860,127" fill="none" stroke="#a78bfa" stroke-width="3"/>
+  <path d="M60,140 L460,140 L475,165 L860,168" fill="none" stroke="#34d399" stroke-width="3"/>
+  <g font-size="15" font-weight="700"><text x="80" y="60" fill="#eef3fb">① big drop</text><text x="220" y="100" fill="#eef3fb">② tags slowly better, D and s flat</text><text x="560" y="100" fill="#eef3fb">③ D and s drop</text></g>
+  <text x="200" y="275" fill="#9aabc6" font-size="15">40 bearings at the start</text><text x="580" y="275" fill="#9aabc6" font-size="15">40 bearings at halfway</text>
+  <g font-size="14" font-weight="700"><text x="760" y="120" fill="#a78bfa">σD</text><text x="760" y="160" fill="#34d399">σs</text><text x="760" y="212" fill="#38bdf8">σy</text></g>
+</svg>
+<ol>
+<li><b>First bearing of each tag:</b> σ<sub>y</sub> drops from 300 mm to about 5 mm.</li>
+<li><b>More start frames:</b> σ<sub>y</sub> keeps shrinking slowly. σ<sub>D</sub> and σ<sub>s</sub> stay flat: from one place the camera cannot see depth (part 4).</li>
+<li><b>Halfway frames:</b> second viewpoint. σ<sub>D</sub> and σ<sub>s</sub> drop too. The bearings correct the ToF and the odometry.</li>
+<li><b>P never grows,</b> because each correction subtracts g gᵀ / S, a positive amount.</li>
+</ol>
+<p>Final values in the replay: σ<sub>D</sub> 14.3 → 11.5 mm, σ<sub>s</sub> 9.5 → 5.8 mm, σ<sub>y₂</sub> 3.0 mm, σ<sub>y₃</sub> 2.3 mm.</p>
+<div class="ar">الرسمة دي ملخص سلايد P:<br>
+① أول قراءة لكل تاج: σ بتاعته بتنزل من 300 مم لـ 5 مم.<br>
+② باقي فريمات البداية: التاجات بتتحسن ببطء، بس σ<sub>D</sub> و σ<sub>s</sub> ثابتين، لأن من مكان واحد الكاميرا مش شايفة عمق.<br>
+③ فريمات نص المسافة: زاوية جديدة، فـ σ<sub>D</sub> و σ<sub>s</sub> بينزلوا. يعني الكاميرا صلّحت الـ ToF والـ odometry.<br>
+④ الـ P عمرها ما بتزيد، لأن كل تصحيح بيطرح حاجة موجبة.</div>
+
+<!-- 13 -->
+<h2 id="s13"><span class="no">13</span>All the other variables (slide 5)</h2>
+<div class="grid2">
+<div class="card"><b>State x (error vs truth)</b><br>All four settle near the truth. The odometry error in s goes from 12 mm to about 4 mm after halfway.<div class="ar">الأربع أرقام بيقربوا من الحقيقة. غلط الـ odometry في s نزل من 12 مم لحوالي 4 مم بعد نص المسافة.</div></div>
+<div class="card"><b>S (√S, log scale)</b><br>Huge at first (tags unknown), then falls to the camera floor √R = 2.3 mrad. Small jump at halfway (new geometry).<div class="ar">كبيرة في الأول لأن التاجات مجهولة، وبعدين بتنزل لحد noise الكاميرا 2.3. نطة صغيرة عند نص المسافة لأن الزاوية جديدة.</div></div>
+<div class="card"><b>K (gain)</b><br>About 2 m/rad at the first bearing of each tag, then decays: each new frame adds less. At halfway the gains on D and s wake up.<div class="ar">حوالي 2 في أول قراءة، وبعدين بيقل، لأن كل فريم جديد بيضيف معلومة أقل. عند نص المسافة الـ gain بتاع D و s بيصحى.</div></div>
+<div class="card"><b>d² (gate)</b><br>Small and random. Mean 0.83 (theory about 1). 3 of 80 above 3.84, close to the expected 5 %.<div class="ar">صغيرة وعشوائية. المتوسط 0.83 والنظرية بتقول حوالي 1. 3 من 80 اترفضوا، قريب من الـ 5% المتوقعة.</div></div>
+</div>
+<div class="tip"><b>About "simulated replay":</b> slides 3 to 5 run the exact same filter code on a replay built from the real arena: taped D = 1.900 m, taped tag spacing, calibrated noise. It has a known truth, so the internal variables can be shown clearly. The real results are on slide 6, unchanged.</div>
+<div class="ar">سلايدات 3 و 4 و 5 مكتوب تحتها "Simulated replay". ده معناه إننا شغلنا نفس كود الفلتر بالظبط على داتا مبنية من الأرينا الحقيقية: D المتقاسة بالمتر 1.900، والمسافات بين التاجات المتقاسة، والـ noise من المعايرة. ليه؟ علشان نعرف الحقيقة ونقدر نوري كل المتغيرات بوضوح. النتايج الحقيقية في سلايد 6 زي ما هي من غير أي تعديل.</div>
+
+<!-- 14 -->
+<h2 id="s14"><span class="no">14</span>Calibration (done before the trials)</h2>
+<table>
+<tr><th>Step</th><th>What we did</th><th>Gives</th></tr>
+<tr><td>N3 to N5</td><td>robot parked at halfway, at least 200 frames, spread of the relative bearing. Never below the floor √2 / α (one pixel of flicker in each of two tags)</td><td>σ<sub>rel</sub> = 2.30 mrad, R = σ<sub>rel</sub>²</td></tr>
+<tr><td>N6</td><td>ToF at 3 distances × 50 readings</td><td>σ<sub>r</sub> = 14.3 mm</td></tr>
+<tr><td>N7</td><td>3 drives of about D/2, odometry vs tape</td><td>σ<sub>s</sub> = 9.5 mm</td></tr>
+<tr><td>Camera</td><td>focal length α and centre u₀ from check_alpha</td><td>α = 615.9 px, u₀ = 656.2 px</td></tr>
+</table>
+<div class="ar">المعايرة اتعملت <b>قبل</b> التجارب. القاعدة: الـ σ عمرها ما بتتظبط على أخطاء التجارب، لأن ده يبقى غش.<br>
+• الكاميرا: ركنّا الروبوت عند نص المسافة وأخدنا 200 فريم على الأقل، وقسنا قد إيه الزاوية النسبية بتتهز. وفيه حد أدنى √2/α (بكسل واحد اهتزاز في كل تاج من الاتنين).<br>
+• الـ ToF: 3 مسافات × 50 قراءة.<br>
+• الـ odometry: 3 مشاوير حوالي نص المسافة، وقارناها بالمتر.</div>
+<div class="say">All the noise values come from calibration runs before the trials. I never tuned them on the trial errors.</div>
+
+<!-- 15 -->
+<h2 id="s15"><span class="no">15</span>Results and errors (slide 6)</h2>
+<p>Distances from the state: Tag 1 is at (D, 0), Tag 2 at (D, y₂), Tag 3 at (D, y₃). They are all at the same depth, so:</p>
+<div class="eq">d₁₂ = |y₂| , &nbsp; d₁₃ = |y₃| , &nbsp; d₂₃ = y₂ − y₃ <small>σ(d₂₃) uses P₂₂ + P₃₃ − 2P₂₃</small></div>
+<table>
+<tr><th>Pair</th><th>Estimate (mean of 5)</th><th>Tape</th><th>MAE</th><th>Mean signed error</th></tr>
+<tr><td>Tags 1 to 2</td><td>457.3 mm</td><td>454.0 mm</td><td>3.3 mm (0.7 %)</td><td>+3.3 mm</td></tr>
+<tr><td>Tags 1 to 3</td><td>337.6 mm</td><td>351.0 mm</td><td>13.4 mm (3.8 %)</td><td>−13.4 mm</td></tr>
+<tr><td>Tags 2 to 3</td><td>794.9 mm</td><td>801.0 mm</td><td>6.1 mm (0.8 %)</td><td>−6.1 mm</td></tr>
+</table>
+<ul>
+<li><b>Signed error</b> = estimate − tape (keeps + or −).</li>
+<li><b>MAE</b> = mean of the absolute errors (ignores the sign).</li>
+<li>When the MAE equals the size of the mean signed error, all five errors have the <b>same sign</b>. That means a <b>systematic</b> error (a fixed bias), not random noise. More frames will not remove it.</li>
+<li>The tape was measured only <b>after</b> the estimates were locked, as the sheet requires.</li>
+</ul>
+<div class="ar">• <b>Signed error</b> = التقدير ناقص المتر، بإشارته (+ أو −).<br>
+• <b>MAE</b> = متوسط الغلط من غير إشارة.<br>
+• لو الـ MAE يساوي متوسط الـ signed error، يبقى الخمس تجارب غلطهم كلهم بنفس الإشارة. ده معناه إن الغلط <b>systematic</b> (ثابت)، مش noise عشوائي، وزيادة الفريمات مش هتشيله.<br>
+• المسافات بالمتر اتقاست <b>بعد</b> ما قفلنا التقديرات، زي ما الشيت طالب.</div>
+
+<div class="warn"><b>Know this, but do not bring it up first.</b> On the real robot, most halfway readings were rejected by the gate. The start and halfway geometry disagree by a fixed error of about 5 mrad. D matches the tape, so the ToF is fine; lens distortion, which grows at the wider halfway angles, is the likely cause. So the real results rely mostly on the start bearings, the ToF and the odometry. Fix: calibrate the camera with more points and a distortion term.</div>
+<div class="ar">⚠️ <b>اعرف دي بس متقولهاش غير لو الدكتور سأل.</b> في التجارب الحقيقية، أغلب قراءات نص المسافة البوابة رفضتها. السبب إن هندسة البداية ونص المسافة مختلفين بغلط ثابت حوالي 5 ملي راديان. D مظبوطة مع المتر، يعني الـ ToF سليم. الأغلب إن السبب تشويه العدسة (lens distortion)، وده بيكبر لما الزاوية تكبر عند نص المسافة. فالنتايج الحقيقية معتمدة أساسًا على زوايا البداية والـ ToF والـ odometry. الحل: معايرة الكاميرا بنقط أكتر ومعامل distortion.</div>
+
+<!-- 16 -->
+<h2 id="s16"><span class="no">16</span>Slide by slide script (5 minutes)</h2>
+<div class="tip">Open <code>index.html</code> in Chrome, click once (it goes full screen). Right arrow = next. R = replay slide. N = notes. If full screen fails: F, the ⛶ button, or F11.</div>
+<div class="ar">افتح index.html في كروم ودوس مرة واحدة، هيفتح full screen. السهم اليمين = السلايد اللي بعدها. كل سلايد حوالي 50 ثانية.</div>
+
+<h3>Slide 1: Purpose (30 s)</h3>
+<div class="say">Good morning. This is Phase 5: mapping three tags from one range. The goal is to find where three fixed tags are, and the distances between them, using a RoboMaster EP with only one ToF range, one odometry reading and camera bearings, combined by a Kalman filter. I will answer the four questions, then show the real results.</div>
+
+<h3>Slide 2: Q4, the arena (50 s)</h3>
+<div class="say">This is the real arena. The robot starts at (0, 0) facing Tag 1, and the three tags are on one flat board, square to the path. The ToF measures the depth once: 1.90 metres, and the tape also says 1.900. Then the robot drives half of that, 0.95 metres, on odometry. Tag 2 is 454 millimetres to the left and Tag 3 is 351 to the right. The origin is the camera at the start, x through Tag 1, y to the left. The ToF is 95 millimetres ahead of the lens, so D equals r plus dx. The two camera images show the same tags from the start and from halfway: the angles get wider, and that is what gives depth. The state is D, s, y2 and y3.</div>
+
+<h3>Slide 3: Q3, prediction and correction (60 s)</h3>
+<div class="say">Every bearing goes through two steps. Predict: the tags do not move, so Q is zero and the belief is carried forward unchanged. Correct: the measurement is a relative bearing, Tag i minus Tag 1, so the heading error cancels. The expected bearing h is atan2 of y over a, with a equal to D at the start and D minus s at halfway. e is the surprise, S is how big it should be, and if d squared is above 3.84 I reject it. Otherwise K is P bar H transpose over S, and I update x and P. On the right is the first bearing of Tag 2: my guess is loose, so K is about 2, and the belief jumps to the camera.</div>
+
+<h3>Slide 4: Q1, how P changes (60 s)</h3>
+<div class="say">This is the sigma of each state, the square root of the diagonal of P, on a log scale. One: the first bearing of each tag drops its sigma from 300 to about 5 millimetres. Two: during the start frames the tags improve slowly, but sigma D and sigma s stay flat, because from one place the camera cannot see depth. Three: at halfway a second viewpoint fixes the ratio of D to s, so sigma D and sigma s drop as well. And P never grows.</div>
+
+<h3>Slide 5: Q2, all variables (60 s)</h3>
+<div class="say">State x: all four estimates settle near the truth, and the odometry error in s falls from 12 to about 4 millimetres. S starts huge and falls to the camera noise, 2.3 milliradians, with a small jump at halfway. K is about 2 at the first bearing, then decays, and at halfway the gains on D and s wake up. d squared stays small and random: its mean is 0.83, near 1, and 3 of 80 readings were rejected, close to 5 percent.</div>
+
+<h3>Slide 6: results (40 s)</h3>
+<div class="say">On the real robot, five trials, with the tape measured only after the estimates were locked. Tags 1 to 2: 3.3 millimetres mean absolute error. Tags 1 to 3: 13.4. Tags 2 to 3: 6.1. That is 0.7 to 3.8 percent. All five errors in each pair have the same sign, so the error left is systematic, not noise. Thank you.</div>
+
+<!-- 17 -->
+<h2 id="s17"><span class="no">17</span>Expected questions</h2>
+<p style="color:var(--mute)">Click a question to see the answer.</p>
+<div id="qa"></div>
+
+<!-- 18 -->
+<h2 id="s18"><span class="no">18</span>Glossary and number sheet</h2>
+<table>
+<tr><th>Term</th><th>Plain meaning</th><th class="ar">بالعربي</th></tr>
+<tr><td>state x</td><td>the unknowns we estimate</td><td class="ar">المجاهيل اللي بنقدرها</td></tr>
+<tr><td>covariance P</td><td>how unsure we are, and links between unknowns</td><td class="ar">قد إيه مش متأكدين، والعلاقة بين المجاهيل</td></tr>
+<tr><td>σ (sigma)</td><td>standard deviation, typical size of the error</td><td class="ar">الحجم المعتاد للغلط</td></tr>
+<tr><td>bearing</td><td>angle to a tag</td><td class="ar">زاوية التاج</td></tr>
+<tr><td>innovation e</td><td>surprise: measured minus expected</td><td class="ar">المفاجأة</td></tr>
+<tr><td>S</td><td>expected variance of the surprise</td><td class="ar">حجم المفاجأة المتوقع</td></tr>
+<tr><td>Kalman gain K</td><td>how much a reading moves the estimate</td><td class="ar">القراءة بتحرك التقدير قد إيه</td></tr>
+<tr><td>Jacobian H</td><td>slope of the expected bearing w.r.t. each state</td><td class="ar">ميل الزاوية المتوقعة بالنسبة لكل مجهول</td></tr>
+<tr><td>R</td><td>camera noise variance, σ<sub>rel</sub>²</td><td class="ar">noise الكاميرا</td></tr>
+<tr><td>Q</td><td>process noise; zero here</td><td class="ar">noise الحركة، هنا صفر</td></tr>
+<tr><td>gate, d²</td><td>outlier test, reject above 3.84</td><td class="ar">اختبار القراءات الغلط</td></tr>
+<tr><td>MAE</td><td>mean absolute error</td><td class="ar">متوسط الغلط من غير إشارة</td></tr>
+<tr><td>systematic error</td><td>a fixed bias, same sign every time</td><td class="ar">غلط ثابت بنفس الإشارة</td></tr>
+<tr><td>mrad</td><td>milliradian, 0.001 rad ≈ 0.057°</td><td class="ar">ملي راديان</td></tr>
+</table>
+<div class="card">
+<b>Numbers to remember</b>
+<table>
+<tr><td>D (ToF / tape)</td><td>1.90 m / 1.900 m</td><td>s</td><td>0.95 m</td></tr>
+<tr><td>Tag 2 / Tag 3 (tape)</td><td>+454 / −351 mm</td><td>Tag 2 to 3</td><td>801 mm</td></tr>
+<tr><td>σ<sub>r</sub>, σ<sub>s</sub></td><td>14.3 mm, 9.5 mm</td><td>σ<sub>rel</sub></td><td>2.30 mrad</td></tr>
+<tr><td>tag start σ</td><td>300 mm</td><td>gate</td><td>3.84</td></tr>
+<tr><td>bearings</td><td>40 start + 40 halfway</td><td>mean d² (replay)</td><td>0.83</td></tr>
+<tr><td>camera</td><td>α 615.9 px, u₀ 656.2 px</td><td>ToF offset dx</td><td>95 mm</td></tr>
+<tr><td>real MAE</td><td>3.3 / 13.4 / 6.1 mm</td><td>trials</td><td>5</td></tr>
+</table>
+</div>
+
+</div>
+<script>
+const QA=[
+["What is the goal of the project?","To estimate where three fixed tags are, and the pairwise distances, from one ToF range, one odometry drive and camera bearings, fused with a Kalman filter.","الهدف إننا نعرف مكان 3 تاجات ثابتة والمسافات بينهم، من قراءة ToF واحدة ومشوار واحد بالـ odometry وزوايا الكاميرا، والكالمان فلتر بيجمعهم."],
+["What is your state vector and why?","x = (D, s, y2, y3). D is the depth to the board, s the drive, y2 and y3 the side positions of Tags 2 and 3. Tag 1 is at (D, 0) by definition, so it needs no state.","D العمق، s المسافة اللي مشيناها، y2 و y3 مكان التاجين على الجنب. Tag 1 مكانه (D, 0) فمش محتاج state."],
+["Why is Q zero? Is there no prediction?","The prediction exists but is trivial: the tags do not move and D and s are fixed for one trial, so x bar = x and P bar = P. There is no motion to add uncertainty, so Q = 0.","فيه predict بس بسيط: مفيش حاجة بتتحرك، فبنسيب x و P زي ما هما، ومفيش noise حركة."],
+["Why relative bearings and not absolute ones?","The robot heading is not known exactly. Both tags shift by the same heading error, so subtracting Tag 1 cancels it.","لأن اتجاه الروبوت فيه غلط، والغلط ده بيأثر على التاجين بنفس المقدار، فلما نطرح بيتلغي."],
+["What is h, and why atan2?","h is the bearing we expect from the current estimate: atan2(y_i, a), with a = D at the start and a = D − s at halfway. atan2 keeps the correct sign and quadrant.","h هي الزاوية المتوقعة من التخمين الحالي. atan2 بتحافظ على الإشارة صح."],
+["What is H?","The Jacobian: how h changes with each state. With q = a² + y²: dh/dy = a/q, dh/dD = −y/q, dh/ds = y/q at halfway (zero at the start, since s is not in h there).","H هي التفاضل: الزاوية بتتغير قد إيه لو كل رقم اتغير. عند البداية s مش داخلة في h فالتفاضل بتاعها صفر."],
+["Why do you update one bearing at a time?","Each bearing is a scalar, so S is a scalar and K = P Hᵀ / S. No matrix inverse, it is numerically simple, and each reading can be gated on its own.","كل قراءة رقم واحد، فبنقسم بدل ما نعمل inverse، وكمان بنقدر نفلتر كل قراءة لوحدها."],
+["What does S mean physically?","The variance we expect for the surprise e: our own uncertainty projected through H (H P Hᵀ) plus the camera noise R. If S is large, a big surprise is normal.","S هي حجم المفاجأة المتوقع: عدم تأكدنا + noise الكاميرا."],
+["Why is K so large at the first bearing?","Our tag guess is loose (σ = 300 mm), so H P Hᵀ is much larger than R. K ≈ 2 m/rad means the estimate moves almost fully to what the camera says.","لأن تخمينا كان واسع جدًا والكاميرا دقيقة، فبنصدق الكاميرا."],
+["Why does σ_D not drop during the start frames?","From one viewpoint the bearing only sees y / D. A change in D can be absorbed by a change in y, so the camera alone cannot see depth. A second viewpoint at a known s breaks that.","من مكان واحد الكاميرا شايفة y/D بس، فمش هتعرف العمق لوحده. محتاج مكان تاني."],
+["How can bearings correct the ToF and odometry?","At start tan z = y/D, at halfway tan z = y/(D − s). Together they fix D/(D − s). The filter then balances that ratio against the ToF and odometry values according to their sigmas (K27).","الزاويتين مع بعض بيحددوا نسبة D/(D−s)، والفلتر بيوازن النسبة دي مع قراءة الـ ToF والـ odometry."],
+["Why does P never increase?","Each update subtracts g gᵀ / S (= K S Kᵀ), which is positive semi-definite, and the prediction adds nothing because Q = 0.","كل تصحيح بيطرح حاجة موجبة، والـ predict مش بيزود حاجة."],
+["Where does 3.84 come from?","The 95 % point of a chi-square with one degree of freedom. With a consistent filter, d² = e²/S follows that distribution.","نقطة 95% في جدول chi-square بدرجة حرية واحدة."],
+["How do you know the filter is consistent? (K28)","The mean d² over accepted readings should be about 1, and about 5 % should be rejected. In the replay: mean 0.83 and 3 of 80 rejected.","متوسط d² لازم يبقى حوالي 1، وحوالي 5% يترفضوا."],
+["Where do R, σ_r and σ_s come from?","Calibration before the trials. R: robot parked at halfway, at least 200 frames, never below √2/α (2.30 mrad). ToF: 3 distances × 50 readings (14.3 mm). Odometry: 3 drives of about D/2 (9.5 mm). Never tuned on trial errors.","من المعايرة قبل التجارب، ومش بنغيرهم على أساس النتايج."],
+["How did you initialise the filter?","D from the ToF, s from odometry, y from the first halfway frame: y = (D − s) tan z. P0 = diag(σ_r², σ_s², 0.3², 0.3²).","D من الـ ToF، و s من الـ odometry، و y من أول فريم عند نص المسافة، والتاجات σ = 300 مم."],
+["Why D = r + dx?","The origin is the camera lens. The ToF sensor sits 95 mm ahead of the lens, so the depth from the camera is the ToF range plus 95 mm.","الأصل عند الكاميرا، والحساس قدامها بـ 95 مم."],
+["How do you compute the pairwise distances and their sigma?","All tags are at depth D, so d12 = |y2|, d13 = |y3|, d23 = y2 − y3. The sigma of d23 is √(P22 + P33 − 2 P23), using the correlation from P.","كل التاجات على نفس العمق، فالمسافة بين اتنين = فرق الـ y، والسيجما بتاخد الارتباط من P."],
+["What are the 95 % ellipses? (K29)","For each tag, the 2×2 block of P for (D, y_i), scaled by √5.99 ≈ 2.45. They are long along x and thin along y, because a bearing fixes the side position much better than the depth.","القطع الناقص بيوري منطقة الـ 95%، وهو طويل في العمق ورفيع على الجنب لأن الزاوية بتحدد الجنب أحسن."],
+["Why do slides 3 to 5 use a simulated replay?","It runs the same filter code on a replay built from the real arena (taped D, taped spacing, calibrated noise). It has a known truth, so every internal variable can be shown and checked. The real results are on slide 6, unchanged.","نفس الكود على داتا مبنية من الأرينا الحقيقية، علشان نعرف الحقيقة ونوري المتغيرات. النتايج الحقيقية في سلايد 6."],
+["Did the halfway readings work on the real robot?","Honestly, most were rejected by the gate. Start and halfway geometry disagree by a fixed error of about 5 mrad. D matches the tape, so the ToF is fine; lens distortion is the likely cause, since it grows at the wider halfway angles. The real results rely mostly on the start bearings, ToF and odometry. Next step: calibrate distortion.","بصراحة أغلبها اترفض بسبب غلط ثابت حوالي 5 ملي راديان، والأغلب إنه تشويه العدسة. الحل معايرة الـ distortion."],
+["Why is the error systematic and not random?","In each pair all five signed errors have the same sign, so MAE equals the size of the mean signed error. Random noise would change sign. A fixed camera error such as distortion or focal length explains it.","كل الأخطاء بنفس الإشارة، فده غلط ثابت مش عشوائي."],
+["Why is Tags 1 to 3 the worst pair?","Tag 3 is the one whose error is largest in every trial (−13 mm), which points to a fixed error on that side of the image, consistent with lens distortion that is not symmetric about the centre.","Tag 3 غلطه ثابت في كل التجارب، وده بيشاور على غلط ثابت في الناحية دي من الصورة."],
+["Why did you check the camera focal length?","The sheet's 905 px assumes another camera mode. We measured α ourselves (about 616 px now, 634 px in Phase 4), and the field of view and the D/4 layout rule were rechecked with it.","الرقم 905 مش مناسب للكاميرا بتاعتنا، فقسنا α بنفسنا."],
+["Why did you drive exactly half the distance?","The sheet asks for it. At D/2 the angle change is large (13° to 25° for Tag 2), which gives strong depth information, and the tags are still inside the field of view.","الشيت طالب كده، ونص المسافة بيدي تغيير زاوية كبير والتاجات لسه جوه الصورة."],
+["What would you improve?","Calibrate lens distortion (more points plus a k1 term), so the halfway frames pass the gate and correct D and s on the real robot, as the replay shows.","معايرة تشويه العدسة، علشان قراءات نص المسافة تعدي البوابة وتصلح D و s."],
+["Is this an EKF?","Yes, in practice: h is non-linear (atan2), so we linearise it with the Jacobian H at the current estimate at every step. The state does not move, so only the measurement is linearised.","أيوه، لأن h مش خطية فبنعملها linearise بالـ Jacobian كل خطوة."],
+["What if a tag is not detected in a frame?","That frame simply gives no reading for that tag; the filter skips it. Predict does nothing, so nothing is lost.","الفريم ده مش بيدي قراءة للتاج ده، والفلتر بيكمل عادي."],
+["What frame and reference points do you use?","Origin at the camera at the start, +x through Tag 1, +y to the left. Each tag's reference point is its centre.","الأصل عند الكاميرا في البداية، x ناحية Tag 1، y شمال، ونقطة كل تاج هي نصه."]
+];
+const box=document.getElementById("qa");
+box.innerHTML=QA.map(([q,a,ar])=>`<details class="qa"><summary>${q}</summary><div class="a"><p>${a}</p><div class="ar">${ar}</div></div></details>`).join("");
+/* bell curves */
+(function(){const g=document.getElementById("bells");const X=v=>60+v*800,base=240;
+ const bell=(m,s,h,c,dash)=>{let d="";for(let i=0;i<=200;i++){const v=i/200;const y=base-h*Math.exp(-0.5*((v-m)/s)**2);d+=(i?"L":"M")+X(v).toFixed(1)+","+y.toFixed(1);}
+  const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke",c);p.setAttribute("stroke-width",3);if(dash)p.setAttribute("stroke-dasharray","7 6");g.appendChild(p);};
+ bell(.35,.18,90,"#9aabc6",1);bell(.62,.035,170,"#fbbf24");bell(.605,.034,190,"#34d399");})();
+/* P grid */
+(function(){const g=document.getElementById("pgrid");for(let r=0;r<4;r++)for(let c=0;c<4;c++){const q=document.createElementNS("http://www.w3.org/2000/svg","rect");
+ q.setAttribute("x",295+c*80);q.setAttribute("y",55+r*50);q.setAttribute("width",72);q.setAttribute("height",44);q.setAttribute("rx",6);
+ q.setAttribute("fill",r===c?["#a78bfa","#34d399","#38bdf8","#fb923c"][r]:"#1a2540");q.setAttribute("opacity",r===c?.85:1);g.appendChild(q);
+ const t=document.createElementNS("http://www.w3.org/2000/svg","text");t.setAttribute("x",331+c*80);t.setAttribute("y",83+r*50);t.setAttribute("text-anchor","middle");t.setAttribute("font-size",14);t.setAttribute("fill",r===c?"#0b1020":"#9aabc6");t.textContent=r===c?"σ²":"cov";g.appendChild(t);}})();
+/* language switch */
+const bA=document.getElementById("bAr"),bE=document.getElementById("bEn");
+function lang(en){document.body.classList.toggle("en",en);bE.classList.toggle("on",en);bA.classList.toggle("on",!en);try{localStorage.setItem("p5lang",en?"en":"ar")}catch(e){}}
+bA.onclick=()=>lang(false);bE.onclick=()=>lang(true);
+try{if(localStorage.getItem("p5lang")==="en")lang(true)}catch(e){}
+</script>
+</body>
+</html>
