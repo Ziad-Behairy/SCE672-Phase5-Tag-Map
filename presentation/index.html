@@ -70,7 +70,7 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
 
 <!-- 1 PURPOSE -->
 <section class="slide">
-  <div class="box a" style="--d:.1s;right:0;top:0;width:900px;height:640px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);mask-composite:intersect"><video style="width:1138px;height:640px;object-fit:cover;object-position:top;margin-left:-238px" muted loop playsinline><source src="media/intro.webm" type="video/webm"><source src="media/intro.mp4" type="video/mp4"></video></div>
+  <div class="box a" style="--d:.1s;right:0;top:0;width:900px;height:640px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 40%),linear-gradient(180deg,transparent,#000 12%,#000 50%,transparent 68%);mask-composite:intersect"><video style="width:1138px;height:640px;object-fit:cover;object-position:top;margin-left:-238px" muted playsinline><source src="media/intro.webm" type="video/webm"><source src="media/intro.mp4" type="video/mp4"></video></div>
   <div class="box" style="left:96px;top:120px;width:860px">
     <div class="a" style="--d:.2s"><span class="kick">SCE-672 Advanced Robotics · Project Phase 5 · KFUPM</span></div>
     <h1 class="a" style="--d:.4s;margin-top:16px">Mapping three tags<br>from one range</h1>
@@ -95,7 +95,7 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
     <div style="font-size:15px;color:var(--mute);margin-top:8px">The real arena, seen from behind the robot</div>
   </div>
   <div class="box panel a" style="--d:.9s;left:476px;top:176px;width:640px;height:360px;overflow:hidden;padding:0">
-    <video id="arenaVid" style="width:640px;height:360px;object-fit:cover;display:block" muted loop playsinline><source src="media/arena.webm" type="video/webm"><source src="media/arena.mp4" type="video/mp4"></video>
+    <video id="arenaVid" style="width:640px;height:360px;object-fit:cover;display:block" muted playsinline><source src="media/arena.webm" type="video/webm"><source src="media/arena.mp4" type="video/mp4"></video>
   </div>
   <div class="box a" style="--d:.9s;left:476px;top:544px;width:640px;font-size:15px;color:var(--mute)">3D replay of a real trial from the logged odometry: one ToF range to the tag line, then a straight drive of half the distance.</div>
   <div class="box a" style="--d:1.6s;left:476px;top:600px;width:640px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -252,8 +252,8 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     <div style="font-size:20px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums">${ex}</div></div>`).join("");
   const R=$$(".pcr",box);
   function cycle(){R.forEach(r=>r.classList.remove("lit","done"));
-    R.forEach((r,j)=>later(500+j*1700,()=>{R.forEach(q=>q.classList.remove("lit"));if(j)R[j-1].classList.add("done");r.classList.add("lit");}));
-    later(500+R.length*1700+400,()=>{R.forEach(q=>{q.classList.remove("lit");q.classList.add("done");});later(5000,cycle);});}
+    R.forEach((r,j)=>later(500+j*4000,()=>{R.forEach(q=>q.classList.remove("lit"));if(j)R[j-1].classList.add("done");r.classList.add("lit");}));
+    later(500+R.length*4000+400,()=>{R.forEach(q=>{q.classList.remove("lit");q.classList.add("done");});});}
   enter[2]=()=>cycle();
   notes[2]=`<p>Every bearing goes through the same loop. I show it with the very first bearing of Tag 2.</p><p><b>Predict.</b> The tags do not move, so I keep x and P. Q is zero. My guess for Tag 2 is ${y0.toFixed(0)} mm, with sigma ${sd0.toFixed(0)} mm.</p><p><b>One.</b> From that guess I expect the camera to see ${deg(s0.h)}.</p><p><b>Two.</b> The camera measured ${deg(s0.z)}. The surprise e is ${(1000*s0.e).toFixed(1)} milliradians.</p><p><b>Three.</b> S says how big the surprise should be. My guess is loose, so S is large.</p><p><b>Four.</b> d squared is ${s0.d2.toFixed(3)}, far below 3.84, so the reading is accepted.</p><p><b>Five.</b> The gain K is ${s0.K[2].toFixed(1)}: I trust the camera.</p><p><b>Six.</b> The estimate moves from ${y0.toFixed(0)} to ${y1.toFixed(0)} mm.</p><p><b>Seven.</b> Sigma drops from ${sd0.toFixed(0)} to ${sd1.toFixed(1)} mm. Then the next bearing comes, 80 times in total.</p>`;
 })();
@@ -280,7 +280,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
   function run(){const o=build();const pts=$$("#pPts>.panel");pts.forEach(p=>{p.style.transition="opacity .6s,transform .6s";p.style.opacity=.15;p.style.transform="translateX(10px)";});
     const total=9000;tween(total,u=>{const k=u*80;o.cr.setAttribute("width",X(k)+6);o.cur.setAttribute("x1",X(k));o.cur.setAttribute("x2",X(k));
       pts.forEach(p=>{if(k>=+p.dataset.at-0.5){p.style.opacity=1;p.style.transform="none";}});},
-      ()=>{o.ends.forEach(t=>{t.style.transition="opacity .6s";t.style.opacity=1;});o.cur.style.opacity=0;pts.forEach(p=>{p.style.opacity=1;p.style.transform="none";});later(9000,run);});}
+      ()=>{o.ends.forEach(t=>{t.style.transition="opacity .6s";t.style.opacity=1;});o.cur.style.opacity=0;pts.forEach(p=>{p.style.opacity=1;p.style.transform="none";});});}
   enter[3]=()=>later(700,run);
   notes[3]="<p>P is the covariance: it says how sure the filter is about each state. The chart shows the square root of its diagonal, the sigma of each state, on a log scale over the 80 bearings.</p><p><b>One.</b> The first bearing of each tag drops its sigma from 300 mm to about 6 mm, because the camera is far more precise than our first guess.</p><p><b>Two.</b> During the start frames the tags keep improving slowly, but sigma D and sigma s stay flat. From one place a bearing only sees the ratio y over D, so it cannot tell depth.</p><p><b>Three.</b> At halfway we have a second viewpoint. Two views fix the ratio of D to s, so sigma D and sigma s drop as well: the bearings now correct the ToF and the odometry.</p><p>And P never grows: every correction subtracts a positive amount.</p>";
 })();
