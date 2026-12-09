@@ -317,7 +317,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
       const ef=1000*(xAt(N)[i]-TR[i]),sf=1000*Math.sqrt(PAt(N)[i][i]);
       el("text",{x:X(80)+10,y:yc+5,fill:c,"font-size":14,"font-weight":700,text:`${ef>=0?"+":""}${ef.toFixed(0)} ± ${(2*sf).toFixed(0)} mm`},o.L);});
     const ys=pt+rh*1.5,hh=rh/2-4;note(o.L,X(41),ys-(4.3/30)*hh,X(47),pt+rh*1+12,"s corrected: 12 → 4 mm",C.s);
-    $("#c1").innerHTML=`<b>We see:</b> tags lock on at once; D and s improve only at halfway.`;return o;}
+    $("#c1").innerHTML=`<b>We see:</b> tags lock on at once; σD and σs shrink only at halfway. The errors stay inside their bands.`;return o;}
 
   /* 2 S */
   function p2(){const o=shell("v2");const y0=1.5,y1=300,Y=v=>pt+(Math.log10(y1)-Math.log10(Math.max(v,y0)))/(Math.log10(y1)-Math.log10(y0))*(H-pt-pb);
@@ -331,7 +331,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     $("#c2").innerHTML=`<b>We see:</b> large while my guess is loose, then it sits on R.`;return o;}
 
   /* 3 K */
-  function p3(){const o=shell("v3");const Y=v=>pt+(2.2-v)/2.2*(H-pt-pb);head(o.s,"K: Kalman gain (m per rad)","K = P̄ Hᵀ / S shrinks as P shrinks");axes(o.s,Y,[0,1,2],null);
+  function p3(){const o=shell("v3");const Y=v=>pt+(2.2-v)/2.2*(H-pt-pb);head(o.s,"|K|: size of the Kalman gain (m per rad)","K = P̄ Hᵀ / S shrinks as P shrinks");axes(o.s,Y,[0,1,2],null);
     [[T2,C.t2,2],[T3,C.t3,3]].forEach(([arr,c,i])=>el("path",{d:path(arr.filter(([k,q])=>q.acc).map(([k,q])=>[X(k),Y(Math.abs(q.K[i]))])),fill:"none",stroke:c,"stroke-width":3},o.g));
     [[0,C.D],[1,C.s]].forEach(([i,c])=>el("path",{d:path(ST.map((q,k)=>[k,q]).filter(([k,q])=>q.acc).map(([k,q])=>[X(k+1),Y(Math.abs(q.K[i]))])),fill:"none",stroke:c,"stroke-width":2.5},o.g));
     note(o.L,X(1),Y(2.0),X(9),Y(1.8),"K ≈ 2: trust the camera",C.ink);
@@ -348,7 +348,7 @@ notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The
     el("text",{x:X(80)+10,y:Y(3.84)+5,fill:C.bad,"font-size":15,"font-weight":700,text:"gate"},o.L);
     el("text",{x:X(80)+10,y:Y(md)+5,fill:C.ok,"font-size":15,"font-weight":700,text:"mean "+md.toFixed(2)},o.L);
     const rk=ST.findIndex(q=>!q.acc);if(rk>=0)note(o.L,X(rk+1),Y(Math.min(7.6,ST[rk].d2)),X(rk+1)+16,Y(7.3),`${rej} of 80 rejected (red)`,C.bad);
-    $("#c4").innerHTML=`<b>We see:</b> mean <b>${md.toFixed(2)}</b> (theory 1), ${rej} of 80 rejected (theory 4).`;return o;}
+    $("#c4").innerHTML=`<b>We see:</b> mean <b>${md.toFixed(2)}</b> (theory about 0.8 to 1), ${rej} of 80 rejected (theory 4).`;return o;}
 
   const builders=[p1,p2,p3,p4];
   enter[4]=()=>{const ps=$$(".vp");ps.forEach(p=>p.classList.remove("on"));const os=builders.map(f=>f());

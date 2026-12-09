@@ -111,16 +111,16 @@ Four panels light up one after another. Each has a yellow **Theory** line: read 
 >
 > **State x, top left.** Each strip is the error of one state, with a band of plus or minus two sigma taken from P.
 > Theory says the error stays inside the band and the band shrinks.
-> The tags lock on at the first bearing. D and s only improve at halfway: the odometry error falls from 12 to 4 millimetres.
+> The tags lock on at the first bearing. The D and s bands shrink only at halfway: the odometry error falls from 12 to 4 millimetres. D moves by about 9 millimetres there but stays inside its band, which is what the band allows.
 >
 > **S, top right.** Theory: S equals H P bar H transpose plus R, so as P shrinks, S falls to R.
 > It starts at 150 milliradians because my guess is loose, then sits on the camera noise, 2.3. Halfway gives a small bump: new geometry.
 >
 > **K, bottom left.** Theory: K equals P bar H transpose over S, so it shrinks as P shrinks.
-> It is about 2 at the first bearing, then each frame adds less. At halfway, D and s get a gain for the first time.
+> The chart plots the size of K; the gain for D is negative, so I show its size. It is about 2 at the first bearing, then each frame adds less. At halfway, D and s get a gain for the first time.
 >
 > **d squared, bottom right.** Theory: mean 1, and 5 percent above 3.84.
-> We get 0.83, and 3 of 80 rejected, where theory expects 4. So the noise values from calibration are honest."
+> Over all 80 readings the mean is 1.01. Over the accepted ones it is 0.83, and theory for accepted only is about 0.76. 3 of 80 rejected, where theory expects 4. So the noise values from calibration are honest."
 
 ---
 
