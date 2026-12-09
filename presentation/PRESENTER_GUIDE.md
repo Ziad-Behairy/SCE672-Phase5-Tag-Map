@@ -61,25 +61,22 @@ Point at the photo on the left, then the 3D replay, then the numbers.
 
 ## Slide 3: Q3, prediction and correction (about 60 s)
 
-Left side is the method. Right side is an animation of one real step.
+The rows light up one by one. Read each row from left to right: the name, what it means, then the yellow number.
 
 **Say:**
-> "Every bearing goes through two steps.
+> "Every bearing goes through the same loop. I show it with the very first bearing of Tag 2.
 >
-> **Predict.** The tags do not move, so there is no motion model. Q is zero.
-> x bar equals x and P bar equals P: the belief is carried forward unchanged.
+> **Predict.** The tags do not move, so I keep x and P. Q is zero. My guess for Tag 2 is 447 millimetres, with a loose sigma of 300.
 >
-> **Correct.** I take one bearing z. The measurement is relative: the bearing of Tag i minus the bearing of Tag 1.
-> The expected bearing h is atan2 of y over a, where a is D at the start and D minus s at halfway.
-> e is the surprise. S is one number, H P bar H transpose plus R.
-> I check the gate: if d squared is above 3.84, I reject the reading.
-> Otherwise K is P bar H transpose over S, and I update x and P.
-> Because S is a scalar, there is no matrix inverse.
+> **One.** From that guess I expect the camera to see 13.24 degrees.
+> **Two.** The camera measured 13.70 degrees, so the surprise e is 8.1 milliradians.
+> **Three.** S says how big the surprise should be. My guess is loose, so S is large and a big surprise is normal.
+> **Four.** d squared is 0.003, far below 3.84, so the reading is accepted.
+> **Five.** The gain K is 2 metres per radian: I trust the camera.
+> **Six.** The estimate moves from 447 to 463 millimetres.
+> **Seven.** Sigma drops from 300 to 5.7 millimetres.
 >
-> **On the right** is the very first bearing of Tag 2.
-> My guess for Tag 2 is loose, sigma 300 millimetres. The camera says 'here'.
-> S is large because of my own uncertainty, so K is large, about 2 metres per radian.
-> The new belief jumps to the camera and becomes very narrow."
+> Then the next bearing comes. This loop runs 80 times. S is one number, so no matrix is inverted."
 
 ---
 

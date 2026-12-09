@@ -29,6 +29,10 @@ h2{font-size:44px;font-weight:800;letter-spacing:-.8px;line-height:1.12;margin-t
 .lab{font-size:14px;font-weight:700;color:var(--mute);letter-spacing:1.2px;text-transform:uppercase}
 .read{font-size:23px;line-height:1.5;color:#dbe4f2}
 .read b{color:#fff}
+.pcr{display:grid;grid-template-columns:300px 470px 1fr;gap:0 24px;align-items:center;padding:9px 22px;border-radius:14px;background:rgba(17,26,43,.85);border:1px solid var(--line);border-left:5px solid var(--line);opacity:.28;transition:opacity .45s,border-color .45s,background .45s,transform .45s}
+.pcr.done{opacity:1;border-left-color:var(--c)}
+.pcr.lit{opacity:1;border-left-color:var(--c);background:#16243d;transform:translateX(8px);box-shadow:0 0 0 1px var(--c)}
+.pcn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:#0a0f1a;font-weight:800;font-size:16px;display:grid;place-items:center}
 .pt{display:flex;gap:16px;align-items:flex-start;font-size:22px;line-height:1.45;color:#dbe4f2}
 .pt b{color:#fff}
 .n{flex:none;width:34px;height:34px;border-radius:50%;background:#1b2a46;color:var(--acc);font-weight:800;font-size:17px;display:grid;place-items:center;margin-top:1px}
@@ -113,29 +117,13 @@ svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
 
 <!-- 3 PREDICT AND CORRECT -->
 <section class="slide">
-  <div class="a"><span class="tag">Q3</span><span class="kick">The loop, run 80 times (40 bearings at start, 40 at halfway)</span></div>
+  <div class="a"><span class="tag">Q3</span><span class="kick">One loop per bearing, run 80 times (40 at the start, 40 at halfway)</span></div>
   <h2 class="a" style="--d:.15s">How are prediction and correction done?</h2>
-  <div class="box panel a" style="--d:.4s;left:80px;top:182px;width:640px;padding:20px 26px;border-left:5px solid var(--acc)">
-    <div class="lab" style="color:var(--acc)">1 · Predict</div>
-    <div class="eq" style="margin-top:8px">x̄ = x ,&nbsp;&nbsp; P̄ = P</div>
-    <div class="read" style="font-size:20px;margin-top:6px">The tags do not move, so there is <b>no motion model and Q = 0</b>. The belief is carried forward unchanged.</div>
+  <div class="box a" style="--d:.35s;left:80px;top:170px;width:1440px;display:grid;grid-template-columns:300px 470px 1fr;gap:0 24px;padding:0 22px;font-size:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute)">
+    <div>Step</div><div>What it means</div><div style="color:var(--gold)">Example: first bearing of Tag 2</div>
   </div>
-  <div class="box panel a" style="--d:1s;left:80px;top:378px;width:640px;padding:20px 26px;border-left:5px solid var(--ok)">
-    <div class="lab" style="color:var(--ok)">2 · Correct with one bearing z</div>
-    <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
-      <div class="eq">e = z − h<span class="eqn">surprise: measured minus expected bearing</span></div>
-      <div class="eq">S = H P̄ Hᵀ + R<span class="eqn">how big the surprise should be</span></div>
-      <div class="eq">d² = e² / S &lt; 3.84<span class="eqn">gate: reject outliers</span></div>
-      <div class="eq">K = P̄ Hᵀ / S<span class="eqn">gain: how much to trust it</span></div>
-      <div class="eq">x = x̄ + K e ,&nbsp; P = P̄ − K S Kᵀ</div>
-    </div>
-  </div>
-  <div class="box a" style="--d:1s;left:80px;top:762px;width:640px;font-size:16px;color:var(--mute)">Expected bearing h = atan2(y<sub>i</sub>, a), a = D at start, a = D − s at halfway. S is one number, so no matrix is inverted.</div>
-  <div class="box panel a" style="--d:.6s;left:760px;top:182px;width:760px;height:600px;padding:18px 22px">
-    <div class="lab">Live example: the first bearing of Tag 2</div>
-    <svg id="bell" width="716" height="470" style="margin-top:6px"></svg>
-    <div id="bellCap" class="read" style="font-size:21px;min-height:60px"></div>
-  </div>
+  <div class="box" style="left:80px;top:198px;width:1440px;display:flex;flex-direction:column;gap:8px" id="pcRows"></div>
+  <div class="box a" style="--d:.5s;left:80px;top:808px;width:1440px;font-size:17px;color:var(--mute)">h = atan2(y<sub>i</sub>, a), with a = D at the start and a = D − s at halfway. S is one number, so no matrix is inverted.</div>
   <div class="foot"><span>Simulated replay built from our real set-up (taped D = 1.900 m, taped tag spacing, calibrated noise)</span><span class="pg"></span></div>
 </section>
 
@@ -241,36 +229,29 @@ notes[0]="<p>Good morning. The purpose of this project is to find where three fi
 /* ------------------------------------------------ 2 arena */
 notes[1]="<p>This is the arena. The robot starts at the origin facing Tag 1. The three tags stand on one straight line, square to the path: Tag 2 is 454 mm to the left, Tag 3 is 351 mm to the right.</p><p>At the start the camera reads the bearings of all three tags, and the ToF sensor measures the distance to the tag line once: 1.90 m, and the tape says 1.900. The ToF is 95 mm ahead of the camera, so D equals r plus dx.</p><p>Then the robot drives straight half the distance on odometry, about 0.95 m, and looks again. In the two camera pictures you can see the angles get wider. Seeing the same tags from two places is what lets the filter work out where they are.</p><p>Our frame: origin at the camera at the start, x through Tag 1, y to the left.</p>";
 
-/* ------------------------------------------------ 3 bell animation */
-(function(){const s0=ST[0];const svg=$("#bell"),cap=$("#bellCap");
-  const W=716,Y0=400,lo=-.3,hi=1.2,X=v=>30+(v-lo)/(hi-lo)*(W-60);
-  const mu0=s0.xb[2],sd0=sg(s0.Pb,2),mu1=s0.x[2],sd1=sg(s0.P,2),ym=s0.a*Math.tan(s0.z);
-  function bellPath(mu,sd,H){let d="";for(let j=0;j<=220;j++){const v=lo+(hi-lo)*j/220;d+=(j?"L":"M")+X(v).toFixed(1)+","+(Y0-H*Math.exp(-.5*((v-mu)/sd)**2)).toFixed(1);}return d;}
-  function build(){clear(svg);
-    el("line",{x1:20,x2:W-20,y1:Y0,y2:Y0,stroke:C.line,"stroke-width":2},svg);
-    [0,.5,1].forEach(v=>el("text",{x:X(v),y:Y0+26,"text-anchor":"middle",fill:C.dim,"font-size":15,text:(v*1000)+" mm"},svg));
-    el("text",{x:W/2,y:Y0+52,"text-anchor":"middle",fill:C.mute,"font-size":15,text:"position of Tag 2 along the tag line (y₂)"},svg);
-    const g={};
-    g.prior=el("g",{opacity:0},svg);el("path",{d:bellPath(mu0,sd0,110)+`L${X(hi)},${Y0}L${X(lo)},${Y0}Z`,fill:"#93a3bd",opacity:.12},g.prior);el("path",{d:bellPath(mu0,sd0,110),fill:"none",stroke:"#93a3bd","stroke-width":3,"stroke-dasharray":"9 7"},g.prior);
-    el("text",{x:X(mu0)-170,y:Y0-130,fill:"#c3cee0","font-size":18,"font-weight":700,text:"guess: σ = 300 mm"},g.prior);
-    g.cam=el("g",{opacity:0},svg);el("line",{x1:X(ym),x2:X(ym),y1:Y0,y2:50,stroke:C.gold,"stroke-width":3},g.cam);
-    el("circle",{cx:X(ym),cy:50,r:7,fill:C.gold},g.cam);el("text",{x:X(ym)-14,y:44,"text-anchor":"end",fill:C.gold,"font-size":18,"font-weight":700,text:"camera bearing says here"},g.cam);
-    g.post=el("g",{opacity:0},svg);el("path",{d:bellPath(mu1,Math.max(sd1,.011),330)+`L${X(hi)},${Y0}L${X(lo)},${Y0}Z`,fill:C.t2,opacity:.18},g.post);el("path",{d:bellPath(mu1,Math.max(sd1,.011),330),fill:"none",stroke:C.t2,"stroke-width":3.5},g.post);
-    el("text",{x:X(mu1)+24,y:Y0-300,fill:C.t2,"font-size":19,"font-weight":700,text:`new belief: σ = ${mm(sd1)} mm`},g.post);
-    g.k=el("g",{opacity:0},svg);el("text",{x:X(mu1)+24,y:Y0-270,fill:C.mute,"font-size":16,text:`K = ${s0.K[2].toFixed(2)} m/rad, e = ${(1000*s0.e).toFixed(1)} mrad`},g.k);
-    return g;}
-  const fade=(n,v)=>{n.style.transition="opacity .8s";n.style.opacity=v;};
-  const caps=["<b>1 Predict.</b> Before the bearing, we only have a loose guess of Tag 2: σ = 300 mm.",
-    "<b>2 Measure.</b> One camera bearing points at a narrow place. Surprise e = z − h.",
-    `<b>3 Gain.</b> S is large because our guess is loose, so K is large: we trust the camera.`,
-    `<b>4 Correct.</b> The belief jumps to the camera and narrows: σ = 300 mm → ${mm(sg(s0.P,2))} mm. P shrinks.`];
-  function cycle(){const g=build();cap.innerHTML=caps[0];fade(g.prior,1);
-    later(2600,()=>{fade(g.cam,1);cap.innerHTML=caps[1];});
-    later(5200,()=>{fade(g.k,1);cap.innerHTML=caps[2];});
-    later(7800,()=>{fade(g.post,1);fade(g.prior,.35);cap.innerHTML=caps[3];});
-    later(12500,cycle);}
-  enter[2]=()=>later(900,cycle);
-  notes[2]=`<p>Every bearing goes through the same two steps.</p><p><b>Predict.</b> The tags do not move, so the prediction just keeps the estimate and its covariance: x bar equals x, P bar equals P, with no process noise Q.</p><p><b>Correct.</b> We compare the bearing the camera measured with the bearing we expect from the current estimate. That difference is the surprise e. S tells us how big the surprise should be: our own uncertainty plus the camera noise R. If d squared, e squared over S, is above 3.84 we reject the reading as an outlier. Otherwise the gain K equals P bar H transpose over S, and we update x and P.</p><p><b>On the right</b> is the very first bearing of Tag 2. Our guess is loose, 300 mm, so K is large and the belief jumps to the camera: sigma falls to ${mm(sg(s0.P,2))} mm in one step.</p>`;
+/* ------------------------------------------------ 3 predict / correct table, rows light up in turn */
+(function(){const s0=ST[0],deg=r=>(r*180/Math.PI).toFixed(2)+"°";
+  const y0=1000*s0.xb[2],y1=1000*s0.x[2],sd0=1000*sg(s0.Pb,2),sd1=1000*sg(s0.P,2);
+  const rows=[
+    ["P","Predict","x̄ = x ,  P̄ = P","The tags do not move, so the belief is kept. No motion model, <b>Q = 0</b>.",`y₂ = ${y0.toFixed(0)} mm, σ = ${sd0.toFixed(0)} mm (a loose guess)`,"var(--acc)"],
+    ["1","Expected bearing","h = atan2(y₂, a)","The angle I <b>expect</b> to see from my current guess.",`a = D = ${s0.a.toFixed(3)} m  →  h = ${deg(s0.h)}`,"var(--ok)"],
+    ["2","Surprise","e = z − h","What the camera <b>measured</b> minus what I expected.",`z = ${deg(s0.z)}  →  e = ${(1000*s0.e).toFixed(1)} mrad`,"var(--ok)"],
+    ["3","Expected size","S = H P̄ Hᵀ + R","How big the surprise <b>should</b> be: my uncertainty plus camera noise.",`√S = ${(1000*Math.sqrt(s0.S)).toFixed(0)} mrad: a big surprise is normal`,"var(--ok)"],
+    ["4","Gate","d² = e² / S < 3.84","Is this reading believable? If not, skip it.",`d² = ${s0.d2.toFixed(3)}  →  accepted`,"var(--bad)"],
+    ["5","Gain","K = P̄ Hᵀ / S","How much I trust this reading.",`K = ${s0.K[2].toFixed(2)} m/rad: trust the camera`,"var(--ok)"],
+    ["6","New estimate","x = x̄ + K e","Move the estimate toward the measurement.",`y₂: ${y0.toFixed(0)} → ${y1.toFixed(0)} mm`,"var(--ok)"],
+    ["7","New uncertainty","P = P̄ − K S Kᵀ","Uncertainty always shrinks.",`σ: ${sd0.toFixed(0)} → ${sd1.toFixed(1)} mm`,"var(--ok)"]];
+  const box=$("#pcRows");
+  box.innerHTML=rows.map(([n,name,eq,txt,ex,c])=>`<div class="pcr" style="--c:${c}">
+    <div style="display:flex;align-items:center;gap:12px"><span class="pcn">${n}</span><div><div style="font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mute)">${name}</div><div class="m" style="font-style:normal;font-size:24px;color:#fff;white-space:nowrap">${eq}</div></div></div>
+    <div style="font-size:20px;line-height:1.35;color:#dbe4f2">${txt}</div>
+    <div style="font-size:20px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums">${ex}</div></div>`).join("");
+  const R=$$(".pcr",box);
+  function cycle(){R.forEach(r=>r.classList.remove("lit","done"));
+    R.forEach((r,j)=>later(500+j*1700,()=>{R.forEach(q=>q.classList.remove("lit"));if(j)R[j-1].classList.add("done");r.classList.add("lit");}));
+    later(500+R.length*1700+400,()=>{R.forEach(q=>{q.classList.remove("lit");q.classList.add("done");});later(5000,cycle);});}
+  enter[2]=()=>cycle();
+  notes[2]=`<p>Every bearing goes through the same loop. I show it with the very first bearing of Tag 2.</p><p><b>Predict.</b> The tags do not move, so I keep x and P. Q is zero. My guess for Tag 2 is ${y0.toFixed(0)} mm, with sigma ${sd0.toFixed(0)} mm.</p><p><b>One.</b> From that guess I expect the camera to see ${deg(s0.h)}.</p><p><b>Two.</b> The camera measured ${deg(s0.z)}. The surprise e is ${(1000*s0.e).toFixed(1)} milliradians.</p><p><b>Three.</b> S says how big the surprise should be. My guess is loose, so S is large.</p><p><b>Four.</b> d squared is ${s0.d2.toFixed(3)}, far below 3.84, so the reading is accepted.</p><p><b>Five.</b> The gain K is ${s0.K[2].toFixed(1)}: I trust the camera.</p><p><b>Six.</b> The estimate moves from ${y0.toFixed(0)} to ${y1.toFixed(0)} mm.</p><p><b>Seven.</b> Sigma drops from ${sd0.toFixed(0)} to ${sd1.toFixed(1)} mm. Then the next bearing comes, 80 times in total.</p>`;
 })();
 
 /* ------------------------------------------------ 4 P chart, draws itself */
